@@ -31,4 +31,4 @@ Print exactly these three lines, in this order, filling in the values:
 
 This skill never edits files, never chains to another skill, and gives no verdict. Report and stop.
 
-<!-- Materialized by ok-planner v31.1.0 — suite-owned; overwritten on true-up; do not hand-edit. -->
+<!-- Materialized by ok-planner v32.0.0 — suite-owned; overwritten on true-up; do not hand-edit. -->

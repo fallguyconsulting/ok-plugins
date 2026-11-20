@@ -1,8 +1,8 @@
 {
   "ok-test": {
-    ".claude/rules/ok-cheatsheet.md": "92eedbb1100874c232563654abb12d5368ea0b20ba4c1d54631f74b16790560c",
-    ".claude/rules/ok-planner-cheatsheet.md": "facd31dc456e60b61e1ed475d7030f465a52ce923868cef153dc98365f82c3c7",
-    ".claude/rules/plumbline-cheatsheet.md": "b7cda89e7f5258ac424398a43e98129482a16a724a51b38c6a35d9fea4c92d27",
-    ".claude/rules/plumbline-coding.md": "48fa2a5a052ad046a302a680ab7d57e348f030b4ccd697285b8431fb26e10c9d"
+    ".claude/rules/ok-cheatsheet.md": "8f2a545f64d80c2f97039960ec6431198fd79958d31063211bb1ced9058ed18e",
+    ".claude/rules/ok-planner-cheatsheet.md": "6daf88ff1dd259f1edff09f8b140849bc624e8567c9b118c1c34455ef1fc8050",
+    ".claude/rules/plumbline-cheatsheet.md": "1fdc26ebb6363fa2bd706b52eb9b2edc4d22b9aa5e3a1bbb78b34c22420e835b",
+    ".claude/rules/plumbline-coding.md": "0e595bc54b99349ca13874cb7a53e91921702a57aeae890bd71d4f272f993dc0"
   }
 }

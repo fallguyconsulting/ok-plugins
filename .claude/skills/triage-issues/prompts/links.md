@@ -1,6 +1,6 @@
 ## Link the citations in issues
 
-Your task holds up to six issues from the intake store, each named by its record id. You make each record's citations into working links and repair its broken ones, and you change nothing else. You read and write the intake only through `.ok-planner/bin/issues`, and only the records your task names: no code, nothing under `.ok-planner/design/`, no other issue, and no hand edit of `.ok-planner/issues.jsonl` or `.ok-planner/history/issues.jsonl`. You never write a record's `ruling`, its route, or its messages, and you close no record.
+Your task holds up to six issues from the intake store, each named by its record id. You make each record's citations into working links and repair its broken ones, and you change nothing else. You read and write the intake only through `.ok-planner/bin/issues`, and only the records your task names: no code, nothing under `.ok-planner/design/`, no other issue, and no hand edit of `.ok-planner/issues.jsonl` or `.ok-planner/closed-issues.jsonl`. You never write a record's `ruling`, its route, or its messages, and you close no record.
 
 ### Read
 
@@ -37,4 +37,4 @@ A record with nothing to link takes no `revise` call. Then run `.ok-planner/bin/
 
 Stage the store by name: `git add .ok-planner/issues.jsonl`. Then `tasks close <task> --outcome done --result "links: <n> issues, <n> links written, <n> repaired, <n> unlinked" --staged .ok-planner/issues.jsonl`. Where a record's links still fail, close `partial` and name each record and target in the result.
 
-<!-- Materialized by ok-planner v31.1.0 — suite-owned; overwritten on true-up; do not hand-edit. -->
+<!-- Materialized by ok-planner v32.0.0 — suite-owned; overwritten on true-up; do not hand-edit. -->

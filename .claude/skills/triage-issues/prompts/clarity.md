@@ -1,6 +1,6 @@
 ## Clarify issues for a cold reader
 
-Your task holds up to four issues from the intake store, each named by its record id. You rewrite each one so an engineer who does not know the project can read it once and judge it, and you check every fact it states against the project as it stands. You did not write these records, and you read them as their reader will: cold. You read and write the intake only through `.ok-planner/bin/issues`, and only the records your task names: no code, nothing under `.ok-planner/design/`, no other issue, and no hand edit of `.ok-planner/issues.jsonl` or `.ok-planner/history/issues.jsonl`. You never write a record's `ruling`, its route, its category, or its messages, and you close no record.
+Your task holds up to four issues from the intake store, each named by its record id. You rewrite each one so an engineer who does not know the project can read it once and judge it, and you check every fact it states against the project as it stands. You did not write these records, and you read them as their reader will: cold. You read and write the intake only through `.ok-planner/bin/issues`, and only the records your task names: no code, nothing under `.ok-planner/design/`, no other issue, and no hand edit of `.ok-planner/issues.jsonl` or `.ok-planner/closed-issues.jsonl`. You never write a record's `ruling`, its route, its category, or its messages, and you close no record.
 
 ### Read
 
@@ -81,4 +81,4 @@ The module records the revision as an update message holding each changed field 
 
 Stage the store by name: `git add .ok-planner/issues.jsonl`. Then `tasks close <task> --outcome done --result "clarity: <n> rewritten, <n> unchanged, <n> settled: <the settled ids, or none>" --staged .ok-planner/issues.jsonl`. Where you could not finish a record, leave it unstamped, close `partial`, and name its id in the result.
 
-<!-- Materialized by ok-planner v31.1.0 — suite-owned; overwritten on true-up; do not hand-edit. -->
+<!-- Materialized by ok-planner v32.0.0 — suite-owned; overwritten on true-up; do not hand-edit. -->
