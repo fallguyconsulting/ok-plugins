@@ -363,6 +363,8 @@ def check_planner():
          "the closed-issue move's destination is not the carried intake module's path"),
         ('CLOSED_RECORDS = os.path.join(root, carried_review().CLOSED_RECORDS)',
          "the closed-record ledger is not the carried review tool's path"),
+        ('REFACTOR_OWED = os.path.join(root, carried_review().REFACTOR_OWED)',
+         "the refactor-ops record is not the carried review tool's path"),
         ('TEST_PLANS_DIR = os.path.join(root, carried_module(TESTS_SRC).TEST_PLANS)',
          "the test plans' destination is not the carried tests tool's folder"),
     ):
@@ -444,6 +446,7 @@ def check_planner():
                                label),
         "file_issues": region(text, "\ndef file_issues(issues):", "\nMOVED_TO_PLANNER = ", label),
         "filing_steps": region(text, "\ndef filing_steps(plan):", "\nCATALOG_TOC_SRC = ", label),
+        "owe": region(text, '\nif mode == "owe":', '\nif mode == "report":', label),
     }
     for name, needle in (
         ("live sprints", 'SPRINTS_DIR = os.path.join(ok_dir, "sprints")'),
@@ -505,6 +508,10 @@ def check_planner():
          "the dashboard build is not written through the service's placement routine under BUILD_DEST"),
         ("placed_extras", ("carried_dashboard().unplaced(BUILD_DEST,",),
          "the dashboard build's extras are not found under BUILD_DEST by the service's placement routine"),
+        ("owe", ("review.write_owed(root, area, version,", "review.clear_owed(root, [area])"),
+         "the owe mode does not write the refactor-ops record through the carried review tool's writer"),
+        ("apply_plan", ("review.write_owed(root, BOOTSTRAP_AREA, version, BOOTSTRAP_REASON)",),
+         "the bootstrap's refactor-ops record is not written through the carried review tool's writer"),
     ):
         here = text[slice(*regions[name])]
         if not all(needle in here for needle in needles):

@@ -92,74 +92,67 @@ itself, such as a fixture.
 
 ### Record
 
-For a setup group, record your verdict in the `speed` pool with the
-group, the blob of its file as `digest`, its median setup and teardown
-seconds as `seconds`, and the rank, each as your brief names it:
+Record one verdict in the `speed` pool, with a note in your own
+words: what you saw, and what might make the test or its setup group
+cheaper. Record nothing else: no `tests` item and no `test-support`
+item. A send-back, of a test or of a setup group, goes to the speed
+planner, which reads every note of the pass together with the setup
+groups the plan records, decides what to act on, and writes each
+change into the plan. The write stage then writes each change, and
+the send-back settles once the verifier accepts the rewrite, once the
+task that writes the group's change closes done, or where the speed
+planner acts on it with a change that writes nothing.
+
+For a setup group, record your verdict with the group, the blob of
+its file as `digest`, its median setup and teardown seconds as
+`seconds`, and the rank, each as your brief names it:
 
 - Accept: `tasks item add --pool speed --key <group id> --state
   accepted --field setup_group=<group id> --field file=<its file>
   --field digest=<blob> --field seconds=<median seconds> --field
   rank=<rank> --field reason="<where its time goes, and why its tests
-  need it>" --body "<the same, in one line>" --task <task>`. The
-  acceptance holds until the file that holds its setup and teardown
-  changes.
+  need it>" --field note="<your note>" --body "<the same, in one
+  line>" --task <task>`. The acceptance holds until the file that
+  holds its setup and teardown changes.
 - Send back: `tasks item add --pool speed --key <group id> --state
   sent-back --field setup_group=<group id> --field file=<its file>
   --field digest=<blob> --field seconds=<median seconds> --field
-  rank=<rank> --field waste="<the waste>" --field reason="<the waste,
-  and the cheaper form>" --body "<the same, in one line>" --task
+  rank=<rank> --field reason="<the waste, and the cheaper form>"
+  --field note="<your note>" --body "<the same, in one line>" --task
   <task>`. Where the waste is a group lock only one test needs, the
-  reason names the lock and the test it moves to. Then record the
-  change for a test support task: `tasks item add --pool test-support
-  --key <its file> --field path=<its file> --field scenario=<the
-  group's first test, as the brief names it> --field change=changed
-  --body "<the waste, and the cheaper form>" --task <task>`. The next
-  write stage files a test support task for the file, and the
-  send-back settles once that task closes done.
+  note names the lock and the test it moves to.
 
-For a test, record your verdict in the `speed` pool, with the
-scenario, the test, the blob of its test file as `digest`, the digest
-of its test support files as `support`, its median call seconds as
-`seconds`, and the rank, each as your brief names it:
+For a test, record your verdict with the scenario, the test, the blob
+of its test file as `digest`, the digest of its test support files as
+`support`, its median call seconds as `seconds`, and the rank, each
+as your brief names it:
 
 - Accept: `tasks item add --pool speed --key <id> --state accepted
   --field scenario=<id> --field test=<test path>[::<test name>]
   --field digest=<blob> --field support=<support digest> --field
   seconds=<median seconds> --field rank=<rank> --field
   reason="<where its time goes, and why its outcome needs it>"
-  --body "<the same, in one line>" --task <task>`. The acceptance
-  holds until the test file changes, or until a test support file
-  changes and the test's median call seconds rise above the seconds you record.
+  --field note="<your note>" --body "<the same, in one line>" --task
+  <task>`. The acceptance holds until the test file changes, or until
+  a test support file changes and the test's median call seconds rise
+  above the seconds you record.
 - Send back: `tasks item add --pool speed --key <id> --state
   sent-back --field scenario=<id> --field test=<test path>[::<test
   name>] --field digest=<blob> --field support=<support digest>
   --field seconds=<median seconds> --field rank=<rank> --field
-  waste="<the waste>" --field reason="<the waste, and the cheaper
-  form>" --body "<the same, in one line>" --task <task>`. Where the
-  project holds a seed and a seed entry is the cheaper form, the
-  reason names the entry and each object it must hold. Then send the test back to a test task through its
-  scenario's latest item in the `tests` pool, which `tasks item list
-  --pool tests --json` lists. Where the pool holds an item for the
-  scenario, set the latest one: `tasks item set <item> --state
-  sent-back --field by=speed --field reason="<the waste, and the
-  cheaper form>"`. Where it holds none, as for a test the ranking the
-  scenario list carries chose and no test task of this sprint wrote,
-  add one: `tasks item add --pool tests --key <id> --field
-  scenario=<id> --field path=<test path> [--field name=<test name>]
-  --state sent-back --field by=speed --field reason="<the waste, and
-  the cheaper form>" --body "<the same, in one line>" --task <task>`,
-  with the path and the name the brief's `Test:` names, split at
-  `::`. The next write stage
-  files a test task for it, the verify stage verifies the rewrite,
-  and the send-back settles once the verifier accepts it.
+  reason="<the waste, and the cheaper form>" --field note="<your
+  note>" --body "<the same, in one line>" --task <task>`. Where the
+  project holds a seed and a seed entry is the cheaper form, the note
+  names the entry and each object it must hold.
 - Product-slow: `tasks item add --pool speed --key <id> --state
   product-slow --field scenario=<id> --field test=<test
   path>[::<test name>] --field digest=<blob> --field
   support=<support digest> --field seconds=<median seconds> --field
   rank=<rank> --field site=<path::function> --field does="<what the
   site does>" --field grows="<how its cost grows>" --field
-  cheaper="<the cheaper behavior>" --body "<the same, in one line>"
-  --task <task>`. Leave the scenario's `tests` item as it stands: the
+  cheaper="<the cheaper behavior>" --field note="<your note>" --body
+  "<the same, in one line>" --task <task>`. Leave the scenario's
+  `tests` item as it stands: the
   fix loop files a fixer for the site, keyed `perf:`, beside another
   failure of the latest whole-suite round, and once the fix is
   accepted the test gets a fresh speed read. A verdict with no such

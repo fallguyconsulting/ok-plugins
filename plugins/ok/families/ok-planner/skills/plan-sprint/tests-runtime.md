@@ -22,17 +22,39 @@ Task prompt (profile ok-opus):
   and asks the owner nothing about them. Its test scope, the groups
   file beside the sprint, `-groups.json` in place of `.md`, names
   them: `parts` lists each runtime part the work items add, change,
-  or remove, by its slug, `runtime_brief` says what you plan, and
-  `frozen` says whether `testing.enabled` is `frozen`.
+  or remove, by its slug, `runtime_brief` says what you plan,
+  `frozen` says whether `testing.enabled` is `frozen`, and
+  `refactor_ops`, where it stands, marks a `/refactor-ops` run's
+  scope.
 
-  - Where `frozen` is false, plan each part `parts` lists and every
-    runtime part with no recorded scenario, and sort every recorded
-    runtime scenario.
+  - Where `frozen` and `refactor_ops` are false, plan each part
+    `parts` lists and every runtime part with no recorded scenario,
+    and sort every recorded runtime scenario.
   - Where `frozen` is true, plan only the rewrites and retirements
     each part `parts` lists needs, and plan no `new` scenario. Leave
     out of your items every recorded runtime scenario whose `part`
     `parts` does not list: it stands as recorded, and `tests plan`
     refuses a `rewrite`, `retire`, or `gap` of it.
+  - Where `refactor_ops` is true, a `/refactor-ops` run set the scope,
+    and it plans no new outcome. `refactor_parts` lists each runtime
+    part you plan, and `parts` is empty. Plan each part
+    `refactor_parts` lists the way the story planner plans a story
+    marked `refactor`: record one item for every recorded runtime
+    scenario of the part, and change only the form of its test. Keep
+    a test that stands in the form the testing guidance asks; plan a
+    test that repeats a setup a setup group could share safely as a
+    `rewrite` with `setup_group=<the group>`; rewrite a test to the
+    form the guidance asks, such as setup it repeats or a wait on
+    elapsed time, keeping the outcome it checks; and retire a test
+    the guidance no longer counts as a scenario, such as one that
+    checks the code's shape, with a call of kind `mechanics` and a
+    `legacy` item that ports its check. Plan no `new` scenario, no
+    `gap`, and no `retire` with `gap` true: `tests plan` refuses each,
+    every `new` runtime scenario of the run, and a recorded scenario
+    of a refactor part you name nowhere. Leave out of your items every
+    recorded runtime scenario whose `part` `refactor_parts` does not
+    list: it stands as recorded. Where you find an outcome no scenario
+    checks, record a call of kind `untested` that names it.
 
   Your brief names the unguarded programs the sprint records and the
   program questions this run raised, each an entry point no story
@@ -53,7 +75,9 @@ Task prompt (profile ok-opus):
      the setup group each names: under `setup_groups`, the group's
      file, its test support, and its tests. Read each group's file
      whole.
-  3. The groups file: its `parts`, `runtime_brief`, and `frozen`.
+  3. The groups file: its `parts`, `runtime_brief`, and `frozen`,
+     and its `refactor_ops` and `refactor_parts`, false and empty
+     where it lacks them.
      Then what the sprint changes in the code each runtime test
      reaches, and each runtime part it adds, changes, or removes: the
      sprint's Work items and its Implementation notes, whose **Runtime
@@ -124,8 +148,10 @@ Task prompt (profile ok-opus):
 
   {{TEST-SETUP-GROUP-RULE}}
 
-  Where `frozen` is false, sort every recorded runtime scenario; where
-  it is true, sort each one whose `part` `parts` lists.
+  Where `refactor_ops` is true, sort each recorded runtime scenario
+  whose `part` `refactor_parts` lists. Otherwise, where `frozen` is
+  false, sort every recorded runtime scenario; where it is true, sort
+  each one whose `part` `parts` lists.
 
   {{TEST-REVISION-RULE}}
 
@@ -149,6 +175,19 @@ Task prompt (profile ok-opus):
   lock of your own: a `new` records no `locks`, and a `rewrite`
   records the locks the scenario list records for it, none where it
   records none.
+
+  Per port of a retired test's check, under `refactor_ops`: `tasks
+  item add --pool legacy --key <test file> --field path=<test file>
+  [--field name=<the test's name, where testing.named is true>]
+  --field sort=port --field scenario=<id> --field rule=<kind:slug,
+  the rules file, or inferred> [--field inferred="<the rule you
+  infer, one sentence>", with rule=inferred] --field check=<the
+  check's path, outside every test path> --body "<what the test
+  checks, in one line>" --task <task>`. The check is a program that
+  takes the changed files' paths as arguments, exits nonzero on a
+  breach, and starts no test runner. The write stage files a legacy
+  task, which writes the check and deletes the test, and no test task
+  for the retire.
 
   Per setup group, the item the setup group rule above names.
 

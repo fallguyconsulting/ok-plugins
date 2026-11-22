@@ -1,12 +1,12 @@
 # Test planning
 
-`/plan-sprint` sets a sprint's test scope and plans no test in detail. Sprint execution plans each test inside that scope as its first stage, ahead of the build, by the procedure below, which step 3a of the sprint's "How to execute this sprint" section reads at `.claude/skills/plan-sprint/tests.md`. This file holds the procedure, the fixing rules, the scope-change rule, the revision rule, the setup group rule, the planner review prompt, and the plan-wide review prompt. The planner prompts are in `tests-story.md`, `tests-runtime.md`, `tests-programs.md`, `tests-sort.md`, and `tests-budget.md`. `{{TOKEN}}` names a block to use verbatim, from `tests.md` in this folder, `skills/_sprint/shared.md`, or `skills/_shared/dispatch-discipline.md`, and resolves only where the token stands alone on its line. `[...]` inside a block is a value the session fills before it registers the prompt; `[SPRINT PATH]` is the sprint whose tests the run plans.
+`/plan-sprint` sets a sprint's test scope and plans no test in detail. Sprint execution plans each test inside that scope as its first stage, ahead of the build, by the procedure below, which step 3a of the sprint's "How to execute this sprint" section reads at `.claude/skills/plan-sprint/tests.md`. This file holds the procedure, the fixing rules, the scope-change rule, the revision rule, and the planner review prompt. The setup group rule, `{{TEST-SETUP-GROUP-RULE}}`, and the plan-wide review prompt, `{{TEST-PLAN-WIDE-REVIEW-PROMPT}}`, live in `skills/_sprint/shared.md`, so sprint certification's and the write stage's speed planner review resolve them too. The planner prompts are in `tests-story.md`, `tests-runtime.md`, `tests-programs.md`, `tests-sort.md`, and `tests-budget.md`. `{{TOKEN}}` names a block to use verbatim, from `tests.md` in this folder, `skills/_sprint/shared.md`, or `skills/_shared/dispatch-discipline.md`, and resolves only where the token stands alone on its line. `[...]` inside a block is a value the session fills before it registers the prompt; `[SPRINT PATH]` is the sprint whose tests the run plans.
 
 ## The test planning procedure
 
 The executing session runs this procedure where the groups file `<name>-groups.json` stands beside the sprint and no plan `<name>-plan.json` does. A sprint whose plan already stands keeps that plan and skips the procedure. Below, `<name>` is the sprint's filename without `.md`, `<sprint>` is `.ok-planner/sprints/<name>.md`, and `<run>` is `.ok-planner/sprints/<name>-test-planning.jsonl`. Pass `--frozen` to `tests plan`'s assembly exactly where `testing.enabled` is `frozen`. The planners read the code as it stands, before any build task changes it, beside the sprint's work items and implementation notes, which say what the code does once built. They write no file in the project. No step of the procedure waits on the owner: each point at which a planner would need the owner's word becomes a call, which the completion report lists for the owner's veto, or a program question, which sprint certification's owner list files in the intake.
 
-**Nothing to plan.** Read the groups file. Where its `stories` map is empty, its `sort` list is empty, its `runtime` is false, and its `unguarded` list is empty or absent, the sprint plans no test: file nothing, write no plan, and go on to step 4 of the sprint. A groups file an earlier release wrote reads the same way.
+**Nothing to plan.** Read the groups file. Where its `stories` map is empty, its `sort` list is empty, its `runtime` is false, its `unguarded` list is empty or absent, and its `support` list is empty or absent, the sprint plans no test: file nothing, write no plan, and go on to step 4 of the sprint. A groups file an earlier release wrote reads the same way.
 
 **The planning run.** Where `<run>` stands, the procedure resumes it: run `.ok-planner/bin/tasks use <run>`, then `.ok-planner/bin/tasks retry --all`. Otherwise open it:
 
@@ -25,7 +25,7 @@ Either way, run every registration and config below, again on a resumed run:
 
 The `calls` setting selects, for the completion report, each call the latest done task of each role and key recorded, so a refiled planner's calls replace the earlier task's.
 
-Then, for each of `{{TEST-PROGRAMS-PROMPT}}` in `tests-programs.md` as `programs`, `{{TEST-STORY-PLANNER-PROMPT}}` in `tests-story.md` as `story`, `{{TEST-RUNTIME-PLANNER-PROMPT}}` in `tests-runtime.md` as `runtime`, `{{TEST-SORT-PROMPT}}` in `tests-sort.md` as `sort`, `{{TEST-BUDGET-PROMPT}}` in `tests-budget.md` as `budget`, `{{TEST-PLANNER-REVIEW-PROMPT}}` in this file as `review`, and `{{TEST-PLAN-WIDE-REVIEW-PROMPT}}` in this file as `plan-review`, write the block, its transclusions resolved and `[SPRINT PATH]` filled with `<sprint>`, to `.ok-planner/sprints/<name>-test-planning-<role>.md`, and register it: `.ok-planner/bin/tasks prompt register <role> <that path>`. The blocks live under `.claude/skills/plan-sprint/`, and `review prompt` reads only the review estate's prompts, so the session resolves each token itself. Every task below runs on this run, under the profile `ok-opus`, and every drain uses the drain loop at `.claude/skills/_tasks/drain.md`.
+Then, for each of `{{TEST-PROGRAMS-PROMPT}}` in `tests-programs.md` as `programs`, `{{TEST-STORY-PLANNER-PROMPT}}` in `tests-story.md` as `story`, `{{TEST-RUNTIME-PLANNER-PROMPT}}` in `tests-runtime.md` as `runtime`, `{{TEST-SORT-PROMPT}}` in `tests-sort.md` as `sort`, `{{TEST-BUDGET-PROMPT}}` in `tests-budget.md` as `budget`, `{{TEST-PLANNER-REVIEW-PROMPT}}` in this file as `review`, and `{{TEST-PLAN-WIDE-REVIEW-PROMPT}}` in `skills/_sprint/shared.md` as `plan-review`, write the block, its transclusions resolved and `[SPRINT PATH]` filled with `<sprint>`, to `.ok-planner/sprints/<name>-test-planning-<role>.md`, and register it: `.ok-planner/bin/tasks prompt register <role> <that path>`. The blocks live under `.claude/skills/plan-sprint/` and `.claude/skills/_sprint/`, and `review prompt` reads only the review estate's prompts, so the session resolves each token itself. Every task below runs on this run, under the profile `ok-opus`, and every drain uses the drain loop at `.claude/skills/_tasks/drain.md`.
 
 1. **The programs.** File one programs task: `.ok-planner/bin/tasks file --role programs --prompt programs --agent ok-opus --key programs --brief "work item files: <each file the work items name>; taken legacy test files: <each path of the groups file's sort list, or none>; <the groups file's inputs line>"`. Drain. List the program questions it raised: `.ok-planner/bin/tests plan --sprint <sprint> --from-run <run> --questions`. Each is an executable entry point no story serves, which the plan holds no test for until a story or an unguarded record stands. Below, `<the questions>` stands for `program questions: <each question's path>`, or `program questions: none`.
 2. **The planners.** File one story task per group of the groups file, with its brief: `.ok-planner/bin/tasks file --role story --prompt story --agent ok-opus --key <the group's key> --brief "<the group's brief>; <the questions>"`. Where the groups file's `runtime` is true, file one runtime task: `.ok-planner/bin/tasks file --role runtime --prompt runtime --agent ok-opus --key runtime --brief "<the inputs line>; <the questions>; the last run is at <the groups file's last_run, or none>"`. Drain. A task that closes `partial` is refiled whole with `.ok-planner/bin/tasks refile <task>`, and drained again, until the latest task of each key has closed `done`: the latest done task of each key stands, and its items replace the earlier task's. Each story's items come from the highest-numbered story task that records a `stories` item for it, so a one-story re-plan replaces that story's items alone. Only then, where the `sort` list holds files, file one sort task per ten of them, in path order: `.ok-planner/bin/tasks file --role sort --prompt sort --agent ok-opus --key sort:<n> --brief "<the inputs line>; files: <the paths>"`. Drain, and refile each sort task that closes `partial` as the planners' are. A sort task adopts a legacy test into a scenario a planner recorded, so it starts only once every story and runtime planner's scenarios stand.
@@ -33,6 +33,7 @@ Then, for each of `{{TEST-PROGRAMS-PROMPT}}` in `tests-programs.md` as `programs
 4. **The budget.** Read the plan, `.ok-planner/bin/tests plan --sprint <sprint> --show --json`, and the budget the scenario list records, `.ok-planner/bin/tests scenarios --json`. File one budget task only where one of these holds:
    - the plan holds a `new` or `rewrite` that needs the test stack;
    - the plan holds a planned setup group that needs a stack;
+   - the plan holds a setup group a `refactor` re-plan formed or changed;
    - the plan declares a lock name no recorded test declares;
    - a work item changes a file a stack of the recorded budget names under `files`.
 
@@ -71,52 +72,9 @@ finding names. Refile each program question as it was filed, at state
 Where task <id> planned stories your brief does not name, refile the
 items of the stories your brief names alone: each one's `stories`
 item, its scenarios, the calls that name it, the time control items
-that name it, and each setup group item one of its scenarios names.
+that name it, the legacy items that name it, and each setup group
+item one of its scenarios names.
 The assembly takes every other story's items from task <id>.
-```
-
----
-
-### {{TEST-SETUP-GROUP-RULE}}
-
-```
-A setup group is the tests that share one setup, run once before
-them, and one teardown, run once after them, both in one test support
-file, the group's `file`. The suite command runs a setup group on one
-worker of its stack: the setup, then the group's tests one after
-another, then the teardown. A test in no setup group is a setup group
-of its own, its setup and teardown in its own test file.
-
-Plan a setup group where tests repeat one setup, such as a sign-in, an
-account, or a stack each would start for itself. Put in one group
-only tests that start from one state and change only what each
-creates itself, so no later test of the group reads what an earlier
-one changed. A test that must change what a setup builds takes a
-setup group of its own. Where the last run gives a test's setup,
-call, and teardown seconds apart, its setup and teardown seconds are
-what a shared setup saves.
-
-Name a new setup group `group--<a short slug for the state its setup
-builds>`, an id no scenario and no other setup group takes. Each
-planner whose scenarios name a new group records it, each with the
-same file and test support: `tasks item add --pool setup_groups --key
-<id> --field id=<id> --field file=<the test support file that holds
-its setup and teardown> --field 'test_support=["<path>", ...]' --body
-"<the state the setup builds>" --task <task>`, with `[]` where the
-group has no other test support file. `tests plan` refuses one id
-recorded two ways. A setup group the scenario list records needs no
-item, save to change its file or its test support: a scenario that
-names its id joins it. You declare no group lock: the test support
-task that writes the group's file records its locks.
-
-A scenario names its group with `--field setup_group=<id>` on its
-`scenarios` item. A `keep` or a `rewrite` that records no
-`setup_group` carries the group the scenario list records for it, as
-a `rewrite` carries its locks. Where the test of a `keep` or a
-`rewrite` the list records in a group must now change what that
-group's setup builds, record `--field setup_group=own`, which moves it
-to a setup group of its own, and a call of kind `mechanics` naming
-what it changes. A `retire` or a `gap` names no setup group.
 ```
 
 ---
@@ -161,8 +119,9 @@ Task prompt (profile ok-opus):
      --pool <pool> --json`, the entries whose `task` is the task your
      brief names. For a story task, leave out the items of each story
      it planned that your brief does not name: that story's `stories`
-     item, its scenarios, the calls that name it, and the time control
-     items that name it. A later story task re-planned that story, the assembly
+     item, its scenarios, the calls that name it, the time control
+     items that name it, and the legacy items that name it. A later
+     story task re-planned that story, the assembly
      takes its items from that task, and that task's own review checks
      them.
   2. Each story your brief names, whole, as the sprint leaves it: the
@@ -234,6 +193,11 @@ Task prompt (profile ok-opus):
     the scenario list records, or `own` on a `keep` or a `rewrite`.
   - A group the brief marks `frozen` holds no `new` scenario, and
     each outcome a `new` would check has a call of kind `untested`.
+  - A story the brief marks `refactor`, and a refactor part, holds no
+    `new` scenario, no `gap`, and no `retire` with `gap` true; it
+    names every recorded scenario; each `rewrite` keeps the outcome
+    the scenario checks; and each `retire` has a call and a `legacy`
+    item that ports its check.
   - Each `new` and `rewrite` names in `waits` an event, a time
     control, or a clock the test moves, and none waits on elapsed
     time. Each timer, schedule, or threshold a test meets that the
@@ -251,134 +215,4 @@ Task prompt (profile ok-opus):
   names> --field fix="<what the planner must change>" --body "<what
   breaks which check>" --task <task>`. Close: `tasks close <task>
   --outcome done --result "<n> findings"`.
-```
-
----
-
-### {{TEST-PLAN-WIDE-REVIEW-PROMPT}}
-
-The task prompt for the plan-wide review, one task, filed beside the planner reviews. `[SPRINT PATH]` is the sprint whose tests the run plans.
-
-```
-Task prompt (profile ok-opus):
-  ## Review a sprint's test plan as a whole
-
-  {{LEAF-AGENT-RULE}}
-
-  {{READ-ONLY-REVIEWER-RULE}}
-
-  You review the plan of the sprint at [SPRINT PATH] as a
-  whole, before it is assembled for the last time and the sprint's
-  build starts. A planner review checks each planner task's items; you
-  check what no single planner's items show: the scenarios across
-  planners, the locks they carry, the setup they repeat, the setup
-  groups they form, the time controls they record, the budget of the
-  test stacks, the
-  program questions and unguarded programs, and whether the suite
-  command runs every planned test. The budget is the one a budget task
-  recorded, or, where none ran, the recorded budget the plan carries.
-
-  {{TEST-SCENARIO-DEFINITION}}
-
-  {{TEST-WASTE-RULE}}
-
-  {{TEST-SETUP-GROUP-RULE}}
-
-  ### Read
-
-  1. The plan: `.ok-planner/bin/tests plan --sprint [SPRINT PATH]
-     --show`, which lists each setup group with its file, its tests,
-     and its group locks, and `--show --json` for each scenario's
-     source, entry, test, and setup group.
-  2. The sprint whole, its `## Tests` section above all: the groups
-     the owner took, the stories it touches, and each unguarded
-     program with the owner's reason.
-  3. The program questions the run raised: `tasks item list --pool
-     questions --json`, and the plan's `questions`.
-  4. The planner task of each scenario: `tasks item list --pool
-     scenarios --json`, the entry whose `id` field is the scenario's,
-     from the latest done task that planned its story or, for a
-     runtime scenario, the latest done runtime task.
-  5. The budget: the summary's "Locks declared" and "The
-     test stacks' budget", stack by stack, the budget task that
-     recorded it, from `tasks item list --pool budget --json`, one
-     item per stack, where one ran, and each configuration file each
-     stack's sizing names, whole.
-  6. The time controls: the summary's "Time controls the plan
-     builds", and the timer each names at its site.
-  7. `testing.setup` in `.ok-planner/config.json`: the project holds
-     a seed only where it is a command that builds one, and holds
-     none where it is `null`.
-  8. The runner, in `.ok-planner/config.json`: `testing.run`, the
-     project's suite command; `testing.setup`, the command that gets
-     the test environment ready before the silence clock starts; and
-     `testing.silence`, the seconds with no result line and no output
-     after which the run stops. The summary's "Planned tests by kind
-     and setup" lists each kind and setup pair of the planned `new`
-     and `rewrite` tests with its count.
-
-  ### Check
-
-  - No two scenarios across planners check one outcome through one
-    program.
-  - The plan sorts only the legacy folders the owner took: no `legacy`
-    entry names a file outside them, and the plan records every other
-    test file no scenario claims as kept.
-  - No planned `new` or `rewrite` enters a program the plan's
-    unguarded list names or a program its questions name.
-  - Each scenario whose outcome the sprint changes is a `rewrite` to
-    the outcome the sprint states, and each scenario whose code the
-    sprint removes while its story stands is a `retire` with `gap`
-    true, each with a call.
-  - The suite command runs each kind and setup pair inside the silence
-    period: `testing.setup` gets that setup's environment ready, the
-    suite command runs a test of that kind, and the test prints a line
-    of output or its result inside every silence period. A suite
-    command that runs files under a unit runner does not run a test
-    that needs a browser, and a stack that takes a minute to start
-    belongs in `testing.setup`, outside the silence clock. Send back
-    each `new` and `rewrite` scenario of a pair the command does not
-    run, naming why: its planner plans it in a form the command runs,
-    or records a call of kind `untested` for each outcome no such form
-    reaches.
-  - Each `rewrite` carries the locks the scenario list records for its
-    scenario, and no `new` records one. No lock is one a cheaper
-    design avoids, such as a clock the test could inject or a record
-    of its own. Send back each lock a cheaper design avoids, naming
-    the design.
-  - A budget task ran where the plan holds a `new` or `rewrite` that
-    needs the stack, holds a planned setup group that needs a stack,
-    declares a lock name no recorded test declares, or carries a work
-    item that changes a file a stack of the recorded budget names
-    under `files`.
-  - For each stack, the budget names its start command, its workers,
-    its sizing, and a handling, raise, split, or lease, for each
-    deployment-wide limit the planned tests meet on it.
-  - For each stack, its configuration gives the sizing the budget
-    names for that stack's workers, or the budget names the change the
-    preflight writes to reach it.
-  - A budget of more than one stack stands only where `testing.run`
-    and `testing.setup` read the stack fields, the tests list's stack
-    keys and `OK_PLANNER_TEST_STACKS`; otherwise it names one stack.
-  - No setup repeats across the planners' tests that one setup group
-    could serve safely, such as a sign-in or a stack each test starts
-    for itself, the tests each starting from one state and changing
-    only what it creates. Send back each test that repeats it, naming
-    the setup group the tests could share.
-  - No setup group holds a test that changes what the group's setup
-    builds, or whose changes a later test of the group reads. Send
-    back each such test, naming it for a setup group of its own.
-  - No two time control items control one timer, and each item is
-    the time control the timer at its site needs. Send back each
-    duplicate. The session files each item as a build task, a code
-    stage that builds it before the test stages run.
-
-  ### Record
-
-  Per finding: `tasks item add --pool review --key <scenario or file>
-  --field site=<scenario, file, or budget> --field refile=<the planner
-  or budget task whose item it is, or none where no task of this run filed it>
-  --field fix="<what the planner must change>" --body "<what breaks
-  which check>" --task <task>`. Close: `tasks close <task> --outcome
-  done --result "<n> findings"`.
 ```

@@ -496,9 +496,9 @@ three points:
   before the next round runs, a speed task reads the `testing.slowest`
   tests and setup groups of the failed round that the ranking puts
   first and that hold no speed acceptance at their current file. Their
-  rewrites run in the round that must run anyway. A round whose only
-  failures are lock breaches, setup group breaches, or a failed setup
-  gets no such read.
+  rewrites run in the round that must run anyway. The read leaves out
+  each test a lock breach or a setup group breach of the round names,
+  and a round whose setup failed gets no such read.
 
 Each round records each test's setup, call, and teardown seconds. The
 ranking orders the tests by each test's median call seconds, and the
@@ -542,13 +542,24 @@ file that holds the group's setup and teardown changes. An accepted
 test counts as unreviewed again only where a test support file it
 lists changed since its acceptance and its median seconds rose.
 
-A send-back of a test settles when the verifier accepts the rewrite. A
-send-back of a setup group goes to a test support task on the file
-that holds its setup and teardown, and settles once that task closes
-`done` after the verdict. A group lock that only one of the group's
-tests needs is a reason to send the group back: the lock moves to that
-test. A speed rewrite that fails returns to its last passing version,
-and its send-back stays open for the next sprint to take up. A passing
+A speed reader ends with one verdict, accepted, sent back, or
+product-slow, and a note in its own words. Every send-back of a pass,
+of a test or of a setup group, goes to one speed planner, which reads
+the pass's notes together with the setup groups the plan records and
+decides what to act on: a rewrite of one test, a setup group formed,
+a test moved between groups, a group split, or nothing. It writes
+each change into the plan, and the plan-wide review checks it. One
+write task then takes each changed setup group whole, its setup file
+and every member test that must change, and the verifier reads the
+group whole after it. A send-back of a test settles when the verifier
+accepts the rewrite. A send-back of a setup group settles once the
+write task that takes the group's change closes `done` after the
+verdict, or where the speed planner answers it with a change that
+writes nothing. A group lock that only one of the group's tests needs
+is a reason to send the group back: the lock moves to that test. A
+speed rewrite that fails returns to its last passing version, and its
+send-back stays open for the next sprint to take up, while its test's
+file, or its group's setup file, stands as the reader read it. A passing
 whole-suite round ends a sprint's speed work, and its seconds feed the
 next sprint's ranking.
 
@@ -569,7 +580,9 @@ stays in a group and changes what the group's setup built or whose
 changes a later test of the group reads, and a group lock only one
 test needs. The speed reviewer reads the tests and setup groups the
 ranking names for each named waste, and sends back one whose time
-goes to a waste, naming the cheaper form. Where the product makes a
-test slow, the speed reviewer records a product-slow verdict instead.
+goes to a waste, with a note naming the waste and the cheaper form.
+Where the product makes a test slow, the speed reviewer records a
+product-slow verdict instead. The speed planner reads every note of a
+pass together and decides which cheaper forms the plan takes.
 No count of send-backs makes a reader accept: a test or a group goes
 back as often as a rewrite leaves a named waste.

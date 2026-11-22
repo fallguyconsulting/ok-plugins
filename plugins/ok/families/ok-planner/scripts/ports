@@ -2,6 +2,7 @@
 # Materialized by ok-planner v{{OK_PLANNER_VERSION}} — suite-owned; overwritten on true-up; do not hand-edit.
 import calendar
 import contextlib
+import ctypes
 import errno
 import fcntl
 import json
@@ -92,8 +93,12 @@ LOWEST_PORT = 1025
 HIGHEST_PORT = 65535
 SUGGESTED_SPAN = 200
 HELD_ERRNOS = (errno.EADDRINUSE, errno.EACCES)
-NO_IPV6_ERRNOS = (errno.EAFNOSUPPORT, errno.EADDRNOTAVAIL, errno.EPROTONOSUPPORT)
-PROTOCOLS = ((socket.SOCK_STREAM, "tcp"), (socket.SOCK_DGRAM, "udp"))
+UNBINDABLE_ERRNOS = (errno.EAFNOSUPPORT, errno.EADDRNOTAVAIL, errno.EPROTONOSUPPORT)
+PROTOCOLS = ((socket.SOCK_STREAM, "tcp", 1), (socket.SOCK_DGRAM, "udp", 0))
+IPV6_WILDCARD = "::"
+SOCKADDR_FAMILY_IS_SHORT = sys.platform.startswith("linux")
+SOCKADDR_IN_ADDRESS = (4, 8)
+SOCKADDR_IN6_ADDRESS = (8, 24)
 EXIT_REFUSED = 1
 LEASE_TIME = "%Y-%m-%dT%H:%M:%SZ"
 
@@ -146,31 +151,95 @@ def block_list():
     return listed
 
 
-def bind_addresses():
-    found = [(socket.AF_INET, "0.0.0.0"), (socket.AF_INET, "127.0.0.1")]
-    if not socket.has_ipv6:
-        return found
+class InterfaceAddress(ctypes.Structure):
+    pass
+
+
+InterfaceAddress._fields_ = [("ifa_next", ctypes.POINTER(InterfaceAddress)), ("ifa_name", ctypes.c_char_p),
+                             ("ifa_flags", ctypes.c_uint), ("ifa_addr", ctypes.c_void_p),
+                             ("ifa_netmask", ctypes.c_void_p), ("ifa_dstaddr", ctypes.c_void_p),
+                             ("ifa_data", ctypes.c_void_p)]
+
+
+def socket_address(pointer, interface):
+    head = ctypes.string_at(pointer, 2)
+    family = int.from_bytes(head, sys.byteorder) if SOCKADDR_FAMILY_IS_SHORT else head[1]
+    if family == socket.AF_INET:
+        first, last = SOCKADDR_IN_ADDRESS
+        return family, socket.inet_ntop(family, ctypes.string_at(pointer, last)[first:last]), 0
+    if family != socket.AF_INET6:
+        return None
+    first, last = SOCKADDR_IN6_ADDRESS
+    raw = ctypes.string_at(pointer, last)[first:last]
+    if raw[0] != 0xfe or raw[1] & 0xc0 != 0x80:
+        return family, socket.inet_ntop(family, raw), 0
+    text = socket.inet_ntop(family, raw[:2] + bytes(2) + raw[4:])
+    return family, "%s%%%s" % (text, interface), socket.if_nametoindex(interface)
+
+
+def bind_target(family, address, scope, port):
+    return (address, port, 0, scope) if family == socket.AF_INET6 else (address, port)
+
+
+def interface_addresses():
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.getifaddrs.argtypes = [ctypes.POINTER(ctypes.POINTER(InterfaceAddress))]
+    libc.getifaddrs.restype = ctypes.c_int
+    libc.freeifaddrs.argtypes = [ctypes.POINTER(InterfaceAddress)]
+    libc.freeifaddrs.restype = None
+    head = ctypes.POINTER(InterfaceAddress)()
+    if libc.getifaddrs(ctypes.byref(head)) != 0:
+        code = ctypes.get_errno()
+        raise OSError(code, "getifaddrs: %s" % os.strerror(code))
+    found = []
+    try:
+        node = head
+        while node:
+            entry = node.contents
+            node = entry.ifa_next
+            if not entry.ifa_addr:
+                continue
+            address = socket_address(entry.ifa_addr, entry.ifa_name.decode("utf-8", "replace"))
+            if address is not None and address not in found:
+                found.append(address)
+    finally:
+        libc.freeifaddrs(head)
+    return found
+
+
+def bindable(family, address, scope):
     probe = None
     try:
-        probe = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
-        probe.bind(("::", 0))
+        probe = socket.socket(family, socket.SOCK_STREAM)
+        probe.bind(bind_target(family, address, scope, 0))
     except OSError as err:
-        if err.errno not in NO_IPV6_ERRNOS:
+        if err.errno not in UNBINDABLE_ERRNOS:
             raise
-        tasks.event("PORTS.IPV6.ABSENT", errno=errno.errorcode.get(err.errno, err.errno))
-        return found
+        tasks.event("PORTS.ADDRESS.UNBINDABLE", address=address, errno=errno.errorcode.get(err.errno, err.errno))
+        return False
     finally:
         if probe is not None:
             probe.close()
-    return found + [(socket.AF_INET6, "::")]
+    return True
+
+
+def bind_addresses():
+    found = [(socket.AF_INET, "0.0.0.0", 0), (socket.AF_INET, "127.0.0.1", 0)]
+    if socket.has_ipv6 and bindable(socket.AF_INET6, IPV6_WILDCARD, 0):
+        found.append((socket.AF_INET6, IPV6_WILDCARD, 0))
+    for entry in interface_addresses():
+        if entry not in found and bindable(*entry):
+            found.append(entry)
+    return found
 
 
 def held(port, addresses):
-    for family, address in addresses:
-        for kind, protocol in PROTOCOLS:
+    for family, address, scope in addresses:
+        for kind, protocol, reuse_address in PROTOCOLS:
             probe = socket.socket(family, kind)
             try:
-                probe.bind((address, port))
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, reuse_address)
+                probe.bind(bind_target(family, address, scope, port))
             except OSError as err:
                 if err.errno not in HELD_ERRNOS:
                     raise

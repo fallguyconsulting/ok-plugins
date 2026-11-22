@@ -55,7 +55,7 @@ needs:
   intent for the public surface, changed only by applying an approved
   sprint's delta, as "The public surface" below says.
 - **`sprints/`, `doc-sprints/`, `doc-state/`, `test-state.json`,
-  `true-up-standing.json`, `closed-records.jsonl`, `closed-issues.jsonl`, `test-plans/`,
+  `true-up-standing.json`, `refactor-ops-owed.json`, `closed-records.jsonl`, `closed-issues.jsonl`, `test-plans/`,
   `sketches/`, `discoveries/`, `history/` — records, out of context
   by default.** Do not read them to understand the project, include
   them in general exploration, or reconcile them with current code. A
@@ -65,7 +65,10 @@ needs:
   `.ok-planner/bin/docs` writes. `test-state.json` holds the scenario
   list, which only `.ok-planner/bin/tests` writes. `true-up-standing.json`
   holds each line of the project's prose true-up flagged by a word
-  match that the agent answered stands, which only true-up writes. `sketches/` is speculative future thinking (written by
+  match that the agent answered stands, which only true-up writes.
+  `refactor-ops-owed.json` names each area of the vendored guidance
+  whose change makes a `/refactor-ops` run owed: true-up writes it, and
+  the certification of a refactor-ops run clears it. `sketches/` is speculative future thinking (written by
   `/sketch`). `discoveries/` holds the corpus audit `/discover-design`
   writes, until a sprint takes it up. The closed-record ledger,
   `closed-records.jsonl`, lists each closed sprint, documentation
@@ -191,7 +194,8 @@ way, `/drive` drives every story, or a sprint's new and changed
 stories, and fixes nothing, and `/triage-issues` verifies the intake, and `/plan-docs`
 plans a documentation sprint, as "Documentation" below says. The owner
 runs `/ok-setup` to turn testing on, freeze it, or turn it off, as
-"Tests" below says.
+"Tests" below says, and `/refactor-ops` to bring the ops machinery in
+line with the testing guidance the suite carries.
 On completion, the archive step records the close in the closed-record
 ledger, then moves each artifact to its same-named folder under
 `history/` (a sprint with its `-completion` report). `/plan-docs`
@@ -451,6 +455,13 @@ existing suite and its fixers fix what the suite finds; planning makes
 no offer, and plans only the rewrites and retirements each changed
 story and each changed or removed runtime part needs. Under `off`, certification skips the suite, and the tests
 stay in the tree, unmaintained.
+
+`/refactor-ops` brings the tests and the tooling that runs them in
+line with the guidance the suite carries, and changes what the product
+does in no way: while `refactor-ops-owed.json` says a run is owed, or
+when the owner names `full`, it writes and approves a sprint of its
+own, scoped to the machinery `testing.enabled` lets a sprint change,
+and hands it to the standard execution and sprint certification.
 
 `/plan-sprint` sets each sprint's test scope, and execution plans
 each test inside it. Under `on`, the scope re-plans each tested story

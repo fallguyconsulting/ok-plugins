@@ -98,6 +98,12 @@ state line, `Groups taken: none`, and `Plan: none: nothing to plan;
 kept: <n> test files, left as they stand`, with the count the verb's
 `kept` line prints.>
 
+<A sprint `/refactor-ops` writes carries two more lines under the state
+line, under every testing state: `Scope: refactor-ops`, which marks
+the sprint as a refactor-ops run, and `Owed: <area> <at>, ...`, each
+area true-up's record named a run owed for and its `at` stamp, or
+`Owed: none` on a `full` run with no record standing.>
+
 ## Paths outside the project root
 
 <Only where a work item changes files outside the project root: one
@@ -221,14 +227,18 @@ No review runs during the build.
    agent register ok-test`. For each role and its template, `preflight` from `test-preflight`, `test-support`
    from `test-support`, `test` from `test-write`, `legacy` from
    `test-legacy`, `sweep` from `test-sweep`, `verify` from
-   `test-verify`, and `speed` from `test-speed`, write the prompt with
+   `test-verify`, `speed` from `test-speed`, `speed-plan` from
+   `test-speed-plan`, and `plan-review` from `test-plan-review`,
+   write the prompt with
    `.ok-planner/bin/review prompt --name <template> --sprint <this
    sprint's path> --out .ok-planner/sprints/<sprint-name>-<role>.md`,
    then `tasks prompt register <role> <that path>`. Declare the test
    pools: `tasks config set item_states '{"tests": ["open",
    "accepted", "sent-back"], "test-support": ["open", "made"], "ports":
    ["open"], "promises": ["open", "held", "rejected"], "speed":
-   ["accepted", "sent-back", "product-slow"]}'`, and the fields their
+   ["accepted", "sent-back", "product-slow"], "speed_changes":
+   ["open", "merged"], "review": ["open", "resolved"]}'`, and the
+   fields their
    readers take as numbers: `tasks config set field_types '{"tests":
    {"silence": "integer"}, "speed": {"seconds": "number", "rank":
    "integer"}}'`. Select the test stages' calls for the completion
@@ -307,7 +317,10 @@ No review runs during the build.
    10), with `--planning
    .ok-planner/sprints/<sprint-name>-test-planning.jsonl` where that
    test planning run stands beside this file, as step 3a leaves it,
-   on a resumed run too.
+   and with `--refactor
+   .ok-planner/sprints/<sprint-name>-refactor.jsonl` where the run
+   `/refactor-ops` wrote this sprint in stands beside this file, on a
+   resumed run too.
 
 6. Keep the progress checklist. Where the harness task tools are
    available, mirror the stages as a live checklist. Create one entry
@@ -371,9 +384,13 @@ No review runs during the build.
    counts both: the stage also files one speed task for each setup
    group among the slowest that has no speed acceptance at the current
    blob of the file that holds its setup and teardown. A speed
-   reviewer who sends a setup group back records a `test-support`
-   item on that file, which only `--stage write` serves: run the two
-   stages and drain the same way.
+   reviewer who sends a test or a setup group back records a verdict
+   and a note, and `--stage write` serves every send-back of the pass:
+   it files one speed planner, which reads the notes together and
+   writes each change into the plan, then its plan-wide review, then
+   one test task per setup group the changes form or change, taking
+   the group whole, and one per rewrite of a test whose group did not
+   change. Run the two stages and drain the same way.
    On a resumed run, the test-stage verbs run again from `--stage
    write`, with the same `--after`, and each files only what the run
    lacks.
@@ -393,10 +410,14 @@ No review runs during the build.
    builds nothing and reviews nothing itself, and edits no file a
    running task owns.
    A test-stage task that closes `partial` or `blocked` is refiled
-   the same way, save two the write stage files again itself, which
-   you never refile by hand: a test a verifier or a speed reviewer
-   sent back, and a test task that closed `blocked` having filed a
-   `test-support` item. The write stage's refusals are genuine
+   the same way, save those the write stage files again itself, which
+   you never refile by hand: a test a verifier sent back or a speed
+   planner's change names, a test task that closed `blocked` having
+   filed a `test-support` item, and a speed-plan or plan-review task,
+   each refiled once. Where a speed-plan or plan-review task closes
+   short a second time, `--stage write` names it under `unfinished`
+   in its output and the speed path stops for that pass: name it in
+   the completion report as unfinished. The write stage's refusals are genuine
    blockers under step 11: where `--stage write` refuses because the
    preflight closed `blocked` twice, a `test-support` item records a
    change other than `missing`, `changed`, `fixture`, or `seed`, a
@@ -496,8 +517,9 @@ No review runs during the build.
     "<this sprint's title>" --sprint <this sprint's path>
     --certification <the /converge run's ledger>` to the report
     file, with `--planning
-    .ok-planner/sprints/<sprint-name>-test-planning.jsonl` where that
-    test planning run stands beside this file, as step 5 says.
+    .ok-planner/sprints/<sprint-name>-test-planning.jsonl` and
+    `--refactor .ok-planner/sprints/<sprint-name>-refactor.jsonl`
+    where each run stands beside this file, as step 5 says.
     `--file` names this sprint's run, because `/converge`
     moved the tracker's pointer to its own ledger. Then write the
     return block into the completion report, after its rendered
@@ -586,7 +608,9 @@ presentation. On the owner's yes:
    path step 6 and step 7 moved, at its old path and its new one,
    each sketch and each discovery file the planning session archived,
    at its old path and its new one, `.ok-planner/closed-records.jsonl`,
-   and `.ok-planner/test-state.json` where step 4 ran. `git status
+   `.ok-planner/test-state.json` where step 4 ran, and
+   `.ok-planner/refactor-ops-owed.json` where `review certified`
+   removed it. `git status
    --porcelain --untracked-files=all -- .ok-planner/sketches
    .ok-planner/history/sketches .ok-planner/discoveries
    .ok-planner/history/discoveries` lists the sketches and the

@@ -36,6 +36,10 @@ except FileNotFoundError as err:
 
 VERSION = "{{OK_PLANNER_VERSION}}"
 PLANNER_ESTATE = ".ok-planner"
+REFACTOR_OWED = os.path.join(PLANNER_ESTATE, "refactor-ops-owed.json")
+REFACTOR_OWED_LOCK = "refactor-ops.lock"
+OWED_FIELDS = ("at", "reasons", "version")
+OWED_RESTORE = "only true-up's owe mode and /refactor-ops write it, so restore it from git"
 ESTATE = os.path.join(PLANNER_ESTATE, "review")
 CONFIG_PATH = os.path.join(ESTATE, "config.json")
 CATALOG_DIR = os.path.join(ESTATE, "catalog")
@@ -62,6 +66,7 @@ OWNER_PATHS = (
     ("record", (
         ".ok-planner/sprints/", ".ok-planner/doc-sprints/", ".ok-planner/doc-state/", ".ok-planner/history/",
         ".ok-planner/test-sprints/", ".ok-planner/test-state.json", ".ok-planner/true-up-standing.json",
+        REFACTOR_OWED,
         ".ok-planner/sketches/", ".ok-planner/discoveries/",
         ".ok-planner/review/runs/", ".ok-planner/tasks/", ".ok-planner/.cache/", ".ok-planner/review/rotation.json",
         ".ok-planner/issues.jsonl", ".ok-planner/closed-issues.jsonl", ".ok-planner/closed-records.jsonl",
@@ -84,7 +89,7 @@ COMMITTED_KINDS = ("sprint", "doc-sprint", "test-sprint")
 LIVE_FOLDERS = {"sprint": SPRINTS, "doc-sprint": os.path.join(".ok-planner", "doc-sprints")}
 CLOSED_RECORDS_LOCK = "closed-records.lock"
 CLOSED_RECORD_FIELDS = ("kind", "name", "commit")
-CONFIG_FREE_VERBS = ("close", "closed")
+CONFIG_FREE_VERBS = ("close", "closed", "owed")
 CERTIFIED_MARK = "-certified.txt"
 STOP_RECORD = "-stopped.txt"
 SPRINT_RUN = "-run.jsonl"
@@ -96,6 +101,10 @@ COMMIT_NAME = re.compile("^%s$" % COMMIT_HEX)
 DELTAS_HEADING = "## Corpus deltas"
 CERTIFICATION_HEADING = "# Sprint certification"
 WORK_ITEMS_HEADING = "## Work items"
+TESTS_HEADING = "## Tests"
+REFACTOR_OPS_SCOPE = "Scope: refactor-ops"
+OWED_LINE = "Owed:"
+OWED_NONE = "none"
 DEFECTS_HEADING = "## Defects"
 STORY_CITATION = re.compile(r"(?<![@\w-])story:([a-z0-9][a-z0-9-]*)")
 STORY_DELTA_OPERATIONS = ("New", "Amend")
@@ -140,6 +149,10 @@ VERB_HELP = {
     "rotate": "stamp the hunted areas in the rotation record",
     "tally": "count each area's defects per hunt and decide whether it is hunted again",
     "stories": "list every story by slug; with --sprint, the sprint's new and changed stories",
+    "scope": ("print a sprint's scope from its ## Tests section: refactor-ops where the section holds the line "
+              "Scope: refactor-ops, else sprint"),
+    "owed": ("print each area .ok-planner/refactor-ops-owed.json names a /refactor-ops run owed for, with its "
+             "version, its at stamp, and its reasons, or nothing owed where no record stands"),
     "hunts": "file the next hunt of each area that hunts again",
     "merges": "file merge tasks over the open reports or failures",
     "noticed": "add one report per noticed item in a sprint's build run",
@@ -156,7 +169,9 @@ VERB_HELP = {
                   "COMPLETE, writing the sprint's -certified.txt mark on the first and removing it on the second; a "
                   "sprint the closed-record ledger lists is terminal by its file name, and prints SPRINT COMPLETE "
                   "with no other check and no mark; while the sprint's -stopped.txt stop record stands, print SPRINT "
-                  "STOPPED with its reason, check nothing else, and exit 3"),
+                  "STOPPED with its reason, check nothing else, and exit 3; on SPRINT COMPLETE for a sprint whose "
+                  "## Tests holds Scope: refactor-ops, first clear from .ok-planner/refactor-ops-owed.json each area "
+                  "its Owed: line names at the at stamp the record still holds, and print a cleared: line"),
     "close": ("record one closed sprint, documentation sprint, test sprint, sketch, or archived name in the "
               "closed-record ledger, .ok-planner/closed-records.jsonl"),
     "closed": "list the closed-record ledger's entries in the order they were written",
@@ -1804,6 +1819,38 @@ def cmd_stories(args, root, config):
         print(name)
 
 
+def tests_section_lines(lines):
+    return [line.strip() for _, line in unfenced_lines(section_lines(lines, TESTS_HEADING) or [])]
+
+
+# @decision: refactor-ops-runs-as-a-generated-sprint
+def refactor_ops_run(root, sprint):
+    return REFACTOR_OPS_SCOPE in tests_section_lines(read_text(root, resolved_sprint(root, sprint)).split("\n"))
+
+
+def sprint_owed(sprint, lines):
+    owed = [line for line in tests_section_lines(lines) if line.startswith(OWED_LINE)]
+    shape = "`%s <area> <at>, ...` or `%s %s`, as /refactor-ops writes it" % (OWED_LINE, OWED_LINE, OWED_NONE)
+    if len(owed) != 1:
+        raise ReviewError("%s holds %s under %s and %d %s lines: write one, %s" % (
+            sprint, REFACTOR_OPS_SCOPE, TESTS_HEADING, len(owed), OWED_LINE, shape))
+    body = owed[0][len(OWED_LINE):].strip()
+    if body == OWED_NONE:
+        return {}
+    stamps = {}
+    for part in body.split(","):
+        words = part.split()
+        if len(words) != 2 or words[0] in stamps:
+            raise ReviewError("%s's %s line names %r, which is no area and at stamp named once: write %s"
+                              % (sprint, OWED_LINE, part.strip(), shape))
+        stamps[words[0]] = words[1]
+    return stamps
+
+
+def cmd_scope(args, root, config):
+    print("refactor-ops" if refactor_ops_run(root, args.sprint) else "sprint")
+
+
 def cmd_held(args, root, config):
     status = json.loads(tasks_run(root, "status", "--json"))
     wanted = set(args.paths)
@@ -1958,6 +2005,89 @@ def unrecord_closes(root, entries):
         issues.write_records(os.path.join(root, CLOSED_RECORDS),
                              "".join(json.dumps(stored_closed_record(entry)) + "\n" for entry in kept))
     return len(listed) - len(kept)
+
+
+def owed_defect(area, entry):
+    if not area.strip():
+        return "names an area with no name"
+    if not isinstance(entry, dict) or tuple(sorted(entry)) != OWED_FIELDS:
+        return "holds area %s with fields other than %s" % (area, ", ".join(OWED_FIELDS))
+    if not isinstance(entry["version"], str) or not entry["version"].strip():
+        return "holds area %s with no version" % area
+    if not isinstance(entry["at"], str) or not entry["at"].strip():
+        return "holds area %s with no at stamp" % area
+    reasons = entry["reasons"]
+    if not isinstance(reasons, list) or not reasons or not all(isinstance(r, str) and r.strip() for r in reasons):
+        return "holds area %s with no list of reasons" % area
+    return None
+
+
+# @decision: true-up-judges-guidance-changes
+def read_owed(root):
+    try:
+        text = read_text(root, REFACTOR_OWED)
+        record = None if text is None else json.loads(text)
+    except ValueError as err:
+        raise ReviewError("%s does not read as JSON: %s; %s" % (REFACTOR_OWED, err, OWED_RESTORE)) from err
+    if text is None:
+        return {}
+    areas = record.get("areas") if isinstance(record, dict) else None
+    if not isinstance(record, dict) or set(record) != {"areas"} or not isinstance(areas, dict):
+        raise ReviewError("%s holds no object of areas alone; %s" % (REFACTOR_OWED, OWED_RESTORE))
+    for area, entry in areas.items():
+        defect = owed_defect(area, entry)
+        if defect:
+            raise ReviewError("%s %s; %s" % (REFACTOR_OWED, defect, OWED_RESTORE))
+    return areas
+
+
+def owed_text(areas):
+    return json.dumps({"areas": areas}, indent=2, sort_keys=True) + "\n"
+
+
+# @decision: true-up-judges-guidance-changes
+def write_owed(root, area, version, reason):
+    with open(os.path.join(issues.tasks.cache_dir(root), REFACTOR_OWED_LOCK), "a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        areas = read_owed(root)
+        entry = areas.setdefault(area, {"version": version, "reasons": [], "at": None})
+        if reason not in entry["reasons"]:
+            entry["reasons"].append(reason)
+            entry["at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        issues.write_records(os.path.join(root, REFACTOR_OWED), owed_text(areas))
+    return entry
+
+
+# @decision: true-up-judges-guidance-changes
+def clear_owed(root, areas, stamps=None):
+    with open(os.path.join(issues.tasks.cache_dir(root), REFACTOR_OWED_LOCK), "a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        held = read_owed(root)
+        cleared = sorted(area for area in set(areas) & set(held)
+                         if stamps is None or held[area]["at"] == stamps.get(area))
+        if not cleared:
+            return []
+        kept = {area: entry for area, entry in held.items() if area not in cleared}
+        if kept:
+            issues.write_records(os.path.join(root, REFACTOR_OWED), owed_text(kept))
+        else:
+            os.remove(os.path.join(root, REFACTOR_OWED))
+    return cleared
+
+
+# @story: bring-ops-machinery-current
+# @decision: refactor-ops-audits-the-whole-machinery
+def cmd_owed(args, root, config):
+    areas = read_owed(root)
+    if args.json:
+        print(json.dumps(areas, indent=1, sort_keys=True))
+        return
+    if not areas:
+        print("nothing owed")
+        return
+    for area in sorted(areas):
+        entry = areas[area]
+        print("%s since v%s at %s: %s" % (area, entry["version"], entry["at"], "; ".join(entry["reasons"])))
 
 
 def cmd_close(args, root, config):
@@ -2518,6 +2648,7 @@ def cmd_certified(args, root, config):
     _, refusal = approval_refusal(root, sprint)
     if refusal:
         return certified_verdict(root, sprint, [refusal], UNAPPROVED_STEP)
+    owed = sprint_owed(sprint, text.split("\n")) if refactor_ops_run(root, sprint) else None
     count, deltas = delta_failures(root, sprint, text.split("\n"))
     enabled = testing_enabled(root)
     ledger, stuck, driven, required, story_set, certification = certification_failures(root, sprint, enabled)
@@ -2539,7 +2670,22 @@ def cmd_certified(args, root, config):
     print("item 3 (defect issues): %s" % listed)
     print("item 3 (suite): %s" % suite)
     print("item 3 (test paths): %s" % paths)
-    return certified_verdict(root, sprint, deltas + checked + certification + untaken + unsettled + staged)
+    failures = deltas + checked + certification + untaken + unsettled + staged
+    if owed is not None and not failures:
+        # @decision: refactor-ops-routes-fixes-by-reach
+        print_cleared(root, owed)
+    return certified_verdict(root, sprint, failures)
+
+
+def print_cleared(root, stamps):
+    cleared = clear_owed(root, sorted(stamps), stamps) if stamps else []
+    if cleared:
+        print("cleared: %s: %s" % (REFACTOR_OWED, ", ".join(cleared)))
+    elif stamps:
+        print("cleared: nothing: %s holds no area the sprint's %s line names at its at stamp"
+              % (REFACTOR_OWED, OWED_LINE))
+    else:
+        print("cleared: nothing: the sprint's %s line reads %s" % (OWED_LINE, OWED_NONE))
 
 
 # @decision: test-tasks-own-the-tests
@@ -2667,6 +2813,14 @@ def build_parser():
     stories = add_verb("stories")
     stories.add_argument("--sprint", help="a sprint document, at its .ok-planner/sprints/ path or at the archived path the caller names: list its new and changed stories")
     stories.set_defaults(run=cmd_stories)
+
+    scope = add_verb("scope")
+    scope.add_argument("--sprint", required=True, help="a sprint document, at its .ok-planner/sprints/ path or at the archived path the caller names")
+    scope.set_defaults(run=cmd_scope)
+
+    owed = add_verb("owed")
+    owed.add_argument("--json", action="store_true", help="print the record's areas as one JSON object of area to version, reasons, and at stamp, {} where no record stands")
+    owed.set_defaults(run=cmd_owed)
 
     hunts = add_verb("hunts")
     hunts.add_argument("--key", default="gate")

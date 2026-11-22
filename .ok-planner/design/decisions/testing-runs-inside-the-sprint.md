@@ -7,7 +7,10 @@ decision: testing-runs-inside-the-sprint
 ## Choice
 
 Testing is part of every sprint, as far as one required setting asks,
-and no ceremony of its own plans or runs tests. `/plan-sprint` sets
+and no ceremony of its own plans or runs tests for a story's promises.
+`/refactor-ops` brings the suite's form in line with the guidance the
+suite carries, and plans no new outcome, through a sprint it writes
+itself (see also: refactor-ops-runs-as-a-generated-sprint). `/plan-sprint` sets
 the sprint's test scope, and the owner approves the scope with the
 sprint, once; execution plans each test inside that scope, ahead of
 the build (see also: tests-planned-in-execution). Execution writes
@@ -57,7 +60,9 @@ change and its test scope in one sign-off. Offers in groups let a
 project with many untested stories reach full coverage one group at a
 time, in the sprints the owner chooses, so no single sprint takes it
 all on. `frozen` gives a project the suite's guard without the cost of
-keeping the tests current.
+keeping the tests current. A run that brings the suite's form in line
+with new guidance changes no story's promise, so its tests fall behind
+no story, and it runs as a sprint of its own.
 
 ## Alternatives
 

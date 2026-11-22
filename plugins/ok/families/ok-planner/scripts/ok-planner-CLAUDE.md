@@ -523,7 +523,10 @@ drafts, then resolves with the owner every unruled open issue that
 bears on the draft — building over such an issue would decide it
 silently. Independent issues stay open for a later sprint. A sprint
 convened to work the intake takes it, or a named batch, as its
-agenda.
+agenda. A drain over a named batch also runs the relevance pass over
+the unruled open issues outside the batch, at Resolve and again at
+Approval, and resolves with the owner each one that bears on the
+draft.
 
 **Earlier layouts.** Markdown issue files under `history/issues/` are
 records of an earlier layout: they stay as written and read as
@@ -550,7 +553,7 @@ were hunted when; `runs/` holds one ledger and folder per run,
 records out of context by default. `bin/review` carries the loop's
 mechanical verbs.
 
-## Project records (`sprints/`, `doc-sprints/`, `doc-state/`, `test-state.json`, `true-up-standing.json`, `closed-records.jsonl`, `closed-issues.jsonl`, `test-plans/`, `sketches/`, `discoveries/`, `history/`) — out of context by default
+## Project records (`sprints/`, `doc-sprints/`, `doc-state/`, `test-state.json`, `true-up-standing.json`, `refactor-ops-owed.json`, `closed-records.jsonl`, `closed-issues.jsonl`, `test-plans/`, `sketches/`, `discoveries/`, `history/`) — out of context by default
 
 The record discipline: records are committed, versioned parts of the
 project, out of agent context by default, with one live exception —
@@ -563,7 +566,10 @@ docspec's stamp, claim ledger, and worked example, which only
 `bin/docs` writes. `test-state.json` holds the scenario list, which
 only `bin/tests` writes. `true-up-standing.json` holds each line of
 the project's prose true-up flagged by a word match that the agent
-answered stands, which only true-up writes. `sketches/` holds
+answered stands, which only true-up writes. `refactor-ops-owed.json`
+names each area of the vendored guidance whose change makes a
+`/refactor-ops` run owed: true-up writes it, and the certification of
+a refactor-ops run clears it. `sketches/` holds
 sketches from `/sketch` — speculative future thinking. `discoveries/`
 holds the discovery `/discover-design` writes, its deltas folder, and
 its run, until a sprint takes it up. `history/`
@@ -685,7 +691,9 @@ cadence, `/converge` in `drive`, `analysis`, or `defects` mode finds
 and fixes defects across the product, `/drive` drives every story, or
 a sprint's new and changed stories, and fixes nothing, and
 `/triage-issues` verifies the intake. `/ok-setup` turns testing on, freezes it, or turns it
-off, when you run it.
+off, when you run it. `/refactor-ops` brings the ops machinery in line
+with the testing guidance the suite carries, through a sprint it
+writes and approves itself, while true-up's record says a run is owed.
 
 ## Executing a sprint
 

@@ -5,7 +5,7 @@
 
 set -euo pipefail
 
-USAGE="usage: true-up [diagnose | --go-ahead PLAN_ID [--drafts DIR] | back-out PLAN_ID | show PATH | wire-hooks GROUP | wire-env | resolve ID [--from DRAFT] | amend CONFIG --from DRAFT | check-range FIRST LAST]; with no argument, true-up applies the plan diagnose prints where the plan holds no destructive step, and with --go-ahead it applies the plan whose id diagnose printed"
+USAGE="usage: true-up [diagnose | --go-ahead PLAN_ID [--drafts DIR] | back-out PLAN_ID | show PATH | owe AREA --reason TEXT | owe --drop AREA | wire-hooks GROUP | wire-env | resolve ID [--from DRAFT] | amend CONFIG --from DRAFT | check-range FIRST LAST]; with no argument, true-up applies the plan diagnose prints where the plan holds no destructive step, and with --go-ahead it applies the plan whose id diagnose printed"
 MODE="true-up"
 GO_AHEAD=""
 DRAFTS=""
@@ -17,7 +17,7 @@ refuse_usage() {
 
 if [ "$#" -gt 0 ]; then
     case "$1" in
-        diagnose|back-out|show|wire-hooks|wire-env|resolve|amend|check-range) MODE="$1" ;;
+        diagnose|back-out|show|owe|wire-hooks|wire-env|resolve|amend|check-range) MODE="$1" ;;
         --go-ahead|--drafts) ;;
         -h|--help|help)
             printf '%s\n' "$USAGE"
@@ -85,7 +85,7 @@ EXIT_MID_RUN=4
 
 vendor_layer() {
     python3 - "$1" "$ROOT" "$SCRIPT_DIR" "$SUITE_VERSION" "$REVIEW_ESTATE_SRC" "${@:2}" <<'PY'
-import copy, difflib, functools, glob, hashlib, json, os, re, shlex, shutil, stat, subprocess, sys, tempfile, types
+import copy, difflib, fnmatch, functools, glob, hashlib, json, os, re, shlex, shutil, stat, subprocess, sys, tempfile, types
 
 mode, root, script_dir, version, review_src = sys.argv[1:6]
 review_src = os.path.normpath(review_src)
@@ -122,11 +122,13 @@ SKILLS = {
     "ok-version": "ok-version",
     "plan-docs": "plan-docs",
     "plan-sprint": "plan-sprint",
+    # @story: bring-ops-machinery-current
+    "refactor-ops": "refactor-ops",
     "sketch": "sketch",
     "triage-issues": "triage-issues",
 }
 # @decision: dashboard-started-by-skill
-UNPREFIXED = "dashboard|sketch|discover-design|drive|ok-setup|ok-version|plan-docs|plan-sprint|converge|triage-issues"
+UNPREFIXED = "dashboard|sketch|discover-design|drive|ok-setup|ok-version|plan-docs|plan-sprint|refactor-ops|converge|triage-issues"
 
 SHARED = ("_shared", "_sprint", "_converge", "_tasks")
 
@@ -1231,7 +1233,7 @@ def print_wiring_blocks(drift):
 SPRINTS_DIR = os.path.join(ok_dir, "sprints")
 DOC_SPRINTS_DIR = os.path.join(ok_dir, "doc-sprints")
 SPRINT_COMPLETION = "-completion.md"
-MID_RUN_MODES = ("diagnose", "apply", "back-out", "resolve", "amend", "wire-hooks", "wire-env")
+MID_RUN_MODES = ("diagnose", "apply", "back-out", "owe", "resolve", "amend", "wire-hooks", "wire-env")
 
 
 # @decision: live-sprints-brought-current-on-true-up
@@ -1283,7 +1285,7 @@ if mode in MID_RUN_MODES:
     try:
         running = mid_run_sprints()
     except carried_review().ReviewError as refusal:
-        print("true-up: %s; nothing written" % refusal, file=sys.stderr)
+        print("true-up: the closed-record ledger is unreadable: %s; nothing written" % refusal, file=sys.stderr)
         sys.exit(EXIT_MID_RUN)
     if running:
         print(mid_run_refusal(running), file=sys.stderr)
@@ -2527,6 +2529,7 @@ MARKDOWN_DIR = os.path.join(ok_dir, "issues")
 MARKDOWN_HISTORY = os.path.join(ok_dir, "history", "issues")
 CLOSED_ISSUES = os.path.join(root, carried_intake().CLOSED)
 CLOSED_RECORDS = os.path.join(root, carried_review().CLOSED_RECORDS)
+REFACTOR_OWED = os.path.join(root, carried_review().REFACTOR_OWED)
 TEST_PLANS_DIR = os.path.join(root, carried_module(TESTS_SRC).TEST_PLANS)
 
 
@@ -5782,8 +5785,26 @@ def apply_arguments(given):
     return go_ahead or None, os.path.abspath(drafts) if drafts else None
 
 
+ESTATE_MEMORY = os.path.join(ok_dir, "CLAUDE.md")
+BOOTSTRAP_AREA = "bootstrap"
+BOOTSTRAP_REASON = "the project holds tests and no earlier vendored guidance"
+BOOTSTRAP_UNJUDGED = ("recommend: node is not on PATH, so true-up cannot match this new estate's files against the "
+                      "tests patterns and wrote no refactor-ops record; where the project holds tests, run "
+                      "/refactor-ops full")
+
+
+def tracked_tests():
+    return carried_review().test_paths(root, git_lines("ls-files", "-z") or [])
+
+
+def owed_line(area, entry):
+    return "owed: %s since v%s at %s in %s: %s" % (area, entry["version"], entry["at"], rel(REFACTOR_OWED),
+                                                   "; ".join(entry["reasons"]))
+
+
 # @story: turn-down-a-destructive-true-up
 # @decision: true-up-asks-once-before-destructive-steps
+# @decision: true-up-judges-guidance-changes
 def apply_plan(go_ahead, drafts):
     plan = build_plan(drafts)
     destructive = [s for s in plan["steps"] if s["destructive"]]
@@ -5797,9 +5818,21 @@ def apply_plan(go_ahead, drafts):
     causes = prechecks(plan)
     if causes:
         sys.exit("true-up: %s; nothing written" % "; ".join(causes))
+    bootstrap = not suite_stamped(ESTATE_MEMORY)
     for action in plan["actions"]:
         action()
     clear_record()
+    if not bootstrap:
+        return
+    if NODE is None:
+        print(BOOTSTRAP_UNJUDGED)
+        return
+    review = carried_review()
+    try:
+        if tracked_tests():
+            print(owed_line(BOOTSTRAP_AREA, review.write_owed(root, BOOTSTRAP_AREA, version, BOOTSTRAP_REASON)))
+    except review.ReviewError as refusal:
+        sys.exit("true-up: the plan's writes stand, and the refactor-ops record is unwritten: %s" % refusal)
 
 
 def rule_file_questions():
@@ -5915,6 +5948,48 @@ COLLIDED = {}
 for _p in sorted(exp):
     if owned(_p) or estate_collided(_p, exp[_p]):
         COLLIDED.setdefault(vendored_folder(_p) or _p, []).append(_p)
+
+
+GUIDANCE_AREAS = {
+    "testing-standard": (".ok-planner/docs/testing.md",),
+    "stack-helpers": (".ok-planner/docs/stack-helpers.md",),
+    "suite-command": (".ok-planner/bin/tests",),
+    "test-rules": (".claude/skills/_sprint/shared.md", ".claude/skills/converge/prompts/test-*.md",
+                   ".claude/skills/plan-sprint/tests*.md", ".claude/skills/ok-setup/SKILL.md",
+                   ".claude/rules/plumbline-cheatsheet.md", ".claude/agents/ok-test.md"),
+}
+TESTING_STANDARD_AREA = "testing-standard"
+
+
+def vendored_change(path):
+    if path not in exp or collision(path) or not os.path.isfile(path):
+        return None
+    before = read_text(path)
+    return None if before == exp[path] else before
+
+
+# @decision: true-up-judges-guidance-changes
+def guidance_lines():
+    out = []
+    for area, patterns in GUIDANCE_AREAS.items():
+        for path in sorted(exp):
+            if any(fnmatch.fnmatchcase(rel(path), p) for p in patterns) and vendored_change(path) is not None:
+                out.append("guidance: %s: %s; show: %s" % (area, rel(path), consent_command("show", rel(path))))
+    return out
+
+
+# @decision: true-up-judges-guidance-changes
+def owed_recommendation():
+    review = carried_review()
+    try:
+        areas = review.read_owed(root)
+    except review.ReviewError as refusal:
+        return ["recommend: %s" % refusal]
+    if not areas:
+        return []
+    earliest = min(areas.values(), key=lambda entry: [int(n) for n in re.findall(r"\d+", entry["version"])])
+    return ["recommend: run /refactor-ops: %s names a run owed for %s since v%s"
+            % (rel(REFACTOR_OWED), ", ".join(sorted(areas)), earliest["version"])]
 
 
 def retire_rule_file(path):
@@ -6064,11 +6139,14 @@ if mode == "resolve":
 
 if mode == "show":
     if len(extra) != 1:
-        sys.exit("usage: true-up show <path>, a path whose rewrite diagnose lists")
+        sys.exit("usage: true-up show <path>, a path whose rewrite or guidance change diagnose lists")
     shown = os.path.normpath(extra[0] if os.path.isabs(extra[0]) else os.path.join(root, extra[0]))
     rec = rewrite_plan().get(shown)
-    if rec is None:
+    vendored = vendored_change(shown) if rec is None else None
+    if rec is None and vendored is None:
         sys.exit("show: the plan rewrites nothing at %s" % extra[0])
+    if rec is None:
+        rec = {"before": vendored, "after": exp[shown], "source": shown}
     sys.stdout.writelines(difflib.unified_diff((rec["before"] or "").splitlines(True), rec["after"].splitlines(True),
                                                "a/%s" % rel(rec["source"]), "b/%s" % rel(shown)))
     sys.exit(0)
@@ -6164,6 +6242,8 @@ if mode == "diagnose":
     settings, settings_error = read_settings(settings_path())
     drift = wiring_drift(settings) if settings_error is None else []
     print_plan(plan)
+    for line in guidance_lines() + owed_recommendation():
+        print(line)
     lint_rules_absent = [p for p in LINT_RULES if not os.path.lexists(p)]
     if lint_rules_absent:
         print(lint_rules_notice(lint_rules_absent, "are missing; once true-up writes them, they bind"))
@@ -6188,9 +6268,37 @@ if mode == "apply":
     sys.exit(0)
 
 
+def owe_refusal(reason):
+    sys.exit("owe: %s; nothing written" % reason)
+
+
+# @decision: true-up-judges-guidance-changes
+if mode == "owe":
+    review = carried_review()
+    dropping = len(extra) == 2 and extra[0] == "--drop"
+    if not dropping and (len(extra) != 3 or extra[1] != "--reason" or not extra[2].strip()):
+        sys.exit("usage: true-up owe <area> --reason <text> | owe --drop <area>, where <area> is one of: %s"
+                 % " | ".join(GUIDANCE_AREAS))
+    area = extra[1] if dropping else extra[0]
+    if not dropping and area not in GUIDANCE_AREAS:
+        owe_refusal("%s names no guidance area; an area is one of: %s" % (area, ", ".join(GUIDANCE_AREAS)))
+    try:
+        if not dropping and area == TESTING_STANDARD_AREA and review.testing_enabled(root) == TESTING_OFF:
+            owe_refusal("testing.enabled is off, and a change to the testing standard alone makes no run owed")
+        if dropping and not review.clear_owed(root, [area]):
+            owe_refusal("%s names no run owed for %s" % (rel(REFACTOR_OWED), area))
+        print("dropped: %s from %s" % (area, rel(REFACTOR_OWED)) if dropping
+              else owed_line(area, review.write_owed(root, area, version, extra[2].strip())))
+    except (review.ReviewError, review.issues.tasks.Unset) as refusal:
+        owe_refusal(refusal)
+    sys.exit(0)
+
+
 if mode == "report":
     settings, settings_error = read_settings(settings_path())
     drift = wiring_drift(settings) if settings_error is None else []
+    for line in owed_recommendation():
+        print(line)
     for _, text in drift:
         print(text)
     for q in questions():

@@ -6,17 +6,17 @@ decision: round-failure-cleared-by-a-later-round
 
 ## Choice
 
-Three failures belong to a test round rather than to one test: a
+Four failures belong to a test round rather than to one test: a
 leftover count that grew (see also:
-leftovers-counted-around-each-round), a stop, and two holders of one
-lock run together within its scope, at least one of them exclusive
-(see also: rounds-checked-against-the-locks). A later closed
-round that reaches any test a whole-suite round's leftover or stop
-failure concerns clears it. A rerun round's failure, or a lock breach
-in any round, clears once a later closed round reaches every test it
-concerns. A later closed whole-suite round drops every earlier failure
-(see
-also: fixes-rerun-the-tests-they-reach).
+leftovers-counted-around-each-round), a stop, two holders of one lock
+run together within its scope, at least one of them exclusive, and two
+tests of one setup group run together (see also:
+rounds-checked-against-the-locks). A later closed round that reaches
+any test a whole-suite round's leftover or stop failure concerns
+clears it. A rerun round's failure, a lock breach, or a setup group
+breach, in any round, clears once a later closed round reaches every
+test it concerns. A later closed whole-suite round drops every earlier
+failure (see also: fixes-rerun-the-tests-they-reach).
 
 ## Rationale
 
@@ -27,9 +27,9 @@ round's leftover failure does no lasting harm: every round counts
 leftovers, so a rerun that leaks again records the failure again, and
 certification still ends only on a passing whole-suite round, which
 drops every earlier failure and records its own (see also:
-whole-suite-rounds-repeat-until-one-passes). A rerun round or a lock breach
-names the exact tests at fault, so reaching all of them is the
-evidence its fix holds.
+whole-suite-rounds-repeat-until-one-passes). A rerun round, a lock
+breach, or a setup group breach names the exact tests at fault, so
+reaching all of them is the evidence its fix holds.
 
 ## Alternatives
 

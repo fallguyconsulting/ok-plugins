@@ -23,6 +23,12 @@ you judge any item.
 
 Judge each `tests` item your brief names on its own, as this section
 says. Read what the items share, the story and a test file, once.
+Where your brief opens `setup group`, a speed pass's group task
+changed that setup group whole, its setup file and the member tests
+the speed planner's change named: read the group's file and every one
+of its tests whole, the tests whose files stayed as they stood
+included, before you judge any item, and judge the group's setup and
+its tests together.
 Read the `tests` item, the test it names, whole, its scenario in
 `.ok-planner/bin/tests plan --sprint [SPRINT PATH] --show`, and
 the scenario's `reach` and `waits`, which your brief also names. The
@@ -45,6 +51,11 @@ test task records in the `promises` pool. Otherwise judge where its
 time goes:
 
 {{TEST-SPEED-JUDGING}}
+
+A setup group's send-back goes to a test support task on the file
+that holds its setup and teardown: record the change as a
+`test-support` item on that file, as the paragraph on a group lock
+below records one, its body the waste and the cheaper form.
 
 The brief names each change the item makes to the scenario's locks,
 with the locks before and after and each one added, and each change

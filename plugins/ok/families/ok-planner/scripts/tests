@@ -482,6 +482,8 @@ file, and the stamp.
   tests groups --sprint <path> [--replan <story slug> ...] [--take <offer key> ...]
                [--new <story slug> ...] [--widen [<story slug> ...]]
                [--parts <part slug> ...]
+               [--refactor-ops [--refactor <story slug> ...]
+                [--refactor-parts <part slug> ...] [--support <path>=<change> ...]]
                [--unguarded <path>=<the owner's reason> ...] [--frozen] [--json]
       Write the sprint's test scope beside the sprint, -groups.json in
       place of .md, and print each group's key, its stories with the
@@ -515,15 +517,34 @@ file, and the stamp.
       testing.enabled is frozen, and takes no --take, --new, or
       --widen. It lists the test files to sort, those of the taken
       legacy folders, and as kept, left as they stand, every other test
-      file no scenario claims. It prints nothing to plan where no story
-      is touched, no legacy folder is taken, the runtime planner does
-      not run, and no program is left unguarded. Stories one file cites join one group
+      file no scenario claims. --refactor-ops sets the scope of a
+      /refactor-ops run, which plans no new outcome: --refactor touches
+      each story it names with the reason refactor, whose planner plans
+      the story's recorded scenarios whole against the testing guidance
+      and plans no new scenario and no gap; --refactor-parts names each
+      runtime part to plan the same way, and the runtime planner runs
+      for those parts alone, every other recorded runtime scenario
+      standing as recorded; --support records each test support change
+      the suite command's contract needs, as <path>=<the change>, which
+      the write stage files as a test support task. The record carries
+      refactor_ops, refactor, refactor_parts, and support, each read as
+      false or empty where a groups file lacks it, and the verb prints
+      the refactor stories, the refactor parts, and each support entry.
+      --refactor-ops takes no --replan, --take, --new, --widen, or
+      --parts, and under --frozen no --refactor or --refactor-parts;
+      --refactor, --refactor-parts, and --support go with --refactor-ops
+      alone. It prints nothing to plan where no story is touched, no
+      legacy folder is taken, the runtime planner does not run, no
+      program is left unguarded, and no test support change is
+      recorded. Stories one file cites join one group
       of up to testing.group_size stories, split in catalog order; the
       other touched stories are batched by that size in catalog order.
-      It refuses a --replan or --widen slug with no story file, an
-      offer key `tests offers` does not print, a --parts value that is
-      not a slug, and an --unguarded value that is not <path>=<reason>
-      or names a path twice.
+      It refuses a --replan, --widen, or --refactor slug with no story
+      file, an offer key `tests offers` does not print, a --parts or
+      --refactor-parts value that is not a slug, a --refactor-parts
+      part the scenario list records no runtime scenario of, and an
+      --unguarded or --support value that is not <path>=<text> or names
+      a path twice.
   tests calls <story slug> ... [--json]
       For each story, the plan of the closed sprint, or of an earlier
       release's test sprint, that planned it last, read from
@@ -556,6 +577,18 @@ file, and the stamp.
       new or rewritten scenario with no entry, kind, or setup, with an
       entry left unguarded, or with an entry a program question names. --frozen is given exactly
       where testing.enabled is frozen, and refuses each new scenario.
+      For a story whose every reason is refactor, and for a refactor
+      part, it refuses a new scenario, a retire with gap true, a gap
+      the scenario list does not record, and a recorded scenario the
+      planner names nowhere, each naming the item or the planner task,
+      and under --refactor-ops it refuses every new runtime scenario.
+      It accepts a legacy port of the test of a scenario such a plan
+      retires outside the taken legacy folders, and the write stage
+      files that file's legacy task and no test task for the retire;
+      the stamp records the retire once the latest legacy task of the
+      file records the port. It carries the groups' support entries
+      into the plan's support where the groups set refactor_ops, and
+      the write stage files one test support task per entry.
       It refuses a legacy entry whose path lies outside the legacy
       folders the groups took, and a test file to sort that no
       scenario claims and the sort names nowhere, and records as kept
@@ -637,8 +670,8 @@ file, and the stamp.
       shared, that a scenario of the plan, a live test, or a test
       support file they list declares. Test support, test, verify, and
       speed tasks go to the
-      ok-test profile, and preflight, legacy, and sweep tasks to
-      ok-opus; a refile keeps its source's profile. The write, verify,
+      ok-test profile, and preflight, legacy, sweep, speed-plan, and
+      plan-review tasks to ok-opus; a refile keeps its source's profile. The write, verify,
       and speed stages first run the check tests profiles runs, and
       refuse, filing nothing, while it fails. --after, which only the write stage takes, names the
       build tasks of the code stages the test stages follow: every task
@@ -664,9 +697,12 @@ file, and the stamp.
       task the plan sets aside under preflights_set_aside counts for
       neither the skip nor the refile. Each run of the write stage is a
       pass. It files a test support task per test support file the
-      written scenarios name, and per test support file an open test
-      support item names, then the test tasks, then the legacy tasks.
-      It files one test task per story, or per chunk of at most
+      written scenarios name, per test support file an open test
+      support item names, and per entry of the plan's support no test
+      support task cites as plan-support:<path>, then the test tasks,
+      then the legacy tasks. A retire whose test a legacy port of the
+      plan covers gets no test task: the legacy task ports and deletes
+      it. It files one test task per story, or per chunk of at most
       testing.chunk of the story's scenarios to write, a runtime
       scenario's part standing for its story: keyed
       test:<story or part>:<n>, numbered within the story, citing each
@@ -689,10 +725,40 @@ file, and the stamp.
       it, adds that test support task to the waits of a test task
       `tasks retry` reopened and no `next` has issued, where a test
       support item it filed stands open, and files a test task
-      again for each scenario whose latest tests item a verifier or a
-      speed reviewer sent back, one per chunk of each story's sent-back
-      tests, keyed and numbered as above, each scenario with the
-      reason, after any task that holds its files.
+      again for each scenario whose latest tests item a verifier sent
+      back, one per chunk of each story's sent-back tests, keyed and
+      numbered as above, each scenario with the reason, after any task
+      that holds its files. It serves the speed send-backs of each pass
+      in three steps. For the latest sent-back speed verdicts that carry
+      a note and no speed-plan task cites, it files one speed-plan task
+      under ok-opus, keyed speed-plan:<n>, citing each verdict as
+      speed-verdict:<item>, its brief naming each verdict's subject,
+      blob, seconds, rank, and note, and the setup groups the plan and
+      the scenario list record. Once that task closes done, it merges
+      the task's speed_changes items into the plan, writing the plan
+      from the scenario list where none stands, marks them merged, and
+      files one plan-review task under ok-opus, keyed plan-review:<n>,
+      its brief opening speed plan <task>; a pass whose every change is
+      nothing gets no review. Once the review closes done, it refiles
+      the planner once with each open review finding whose refile names
+      it, merges again, and marks those findings resolved; then it files
+      one test task per setup group the changes form or change, keyed
+      speed:group:<id>, its files the group's setup file and each
+      member test that must change, citing every member test, and one
+      per rewrite of a test whose group did not change, keyed
+      speed:<scenario>, each with a :<n> suffix where its key is taken,
+      citing the verdicts it answers. The story-chunk path files no test
+      task, and the test support path no task, for a scenario a merged
+      speed change names. A merged rewrite carries the recorded test,
+      locks, and plan text, and speed=<verdict ids>; a test moved with
+      no change to its file is a keep with its new setup_group. It
+      refuses, merging nothing, a change that answers no cited verdict,
+      leaves a cited verdict unanswered, or fails the plan's checks on a
+      rewrite, a time control, or a setup group; a rewrite of a test
+      recorded before this sprint may lack reach and entry, which its
+      brief marks not recorded. It refiles a speed-plan or plan-review
+      task that closed short of done once, and names a second short
+      close under unfinished in its JSON output, beside filed.
       A rewrite's files hold each test file and each scenario's test
       support files, the plan's and the tests item's, so it may change
       them, and two rewrites that share a file run one after the other.
@@ -724,20 +790,28 @@ file, and the stamp.
       holds its setup and teardown>, save a test whose latest speed
       verdict sent it back, which settles once its rewrite is accepted,
       and a setup group whose latest verdict sent it back, which settles
-      once a test support task on that file closes done after the
-      verdict. A group's verdict carries setup_group in place of
-      scenario and is accepted or sent-back; a send-back records a
-      test-support item of change changed on that file, naming the
-      group's first test as its scenario, which the next write stage
-      files a test support task for. Under --from
+      once the test task the speed planner's change files for the group
+      closes done after the verdict, or where the speed planner answers
+      it with a change that writes nothing; a group verdict with no note,
+      recorded before this release, settles once a test support task on
+      that file closes done after it. A group's verdict carries
+      setup_group in place of scenario and is accepted or sent-back;
+      every verdict carries a note, and a send-back goes to the next
+      write stage's speed planner. Under --from
       state it refuses where a tests item stands sent back or awaits its
-      verifier, or where a setup group stands sent back and no test
-      support task on its file closed done since; under --round <n> it
+      verifier, where a test's speed send-back with a note has neither
+      an accepted rewrite nor the speed planner's answer that writes
+      nothing, or where a setup group stands sent back and is not
+      settled; under --round <n> it
       refuses unless round n is a closed
-      whole-suite round that lists a failure, and refuses a round whose
-      only failures are lock breaches, locks-- entries, setup group
-      breaches, groups-- entries, or tests whose tail opens setup failed, faults of the suite command or its setup
-      that no speed rewrite fixes. It refiles a speed task
+      whole-suite round that lists a failure, and refuses a round that
+      holds a test whose tail opens setup failed, a failed setup no
+      speed rewrite fixes. Its read leaves out each test the tests field
+      of a locks-- entry, a lock breach, or a groups-- entry, a setup
+      group breach, of the round names, and each setup group that holds
+      one, before it counts testing.slowest; where a breach names every
+      ranked test, it files no speed task and says so on stderr. Its
+      JSON output carries left_out, the tests a breach left out. It refiles a speed task
       that closed short of done or with no verdict, or whose test is
       unsettled again, and refuses where two closed short of done or
       with no verdict. --from and --round go with --stage speed alone.
@@ -765,11 +839,17 @@ file, and the stamp.
       its setup group declare, as the scenario list's ranking is
       bounded; --round <n> ranks the tests round n ran, a closed
       whole-suite round, and their setup groups, by the rounds up to n,
-      with the stacks, groups, and locks its header records. Each cost
+      with the stacks, groups, and locks its header records, and leaves
+      out each test a locks-- or groups-- entry of the round names in
+      its tests field, and each setup group that holds one, before it
+      counts testing.slowest, printing one line that names the tests it
+      left out, or none. Each cost
       is what the median costs the round's wall time under its stacks
       and locks, as tests run ranks. --json prints each row with
       scenario or setup_group, its stacks, [{name, workers}], and the
-      stack it ran on under --round. Speed verdicts, tests items, test
+      stack it ran on under --round; under --round it prints one
+      document, {picked, left_out}, the rows and the scenario ids a
+      breach left out. Speed verdicts, tests items, test
       support tasks, and fixes items come from the
       sprint's run and its certification ledger, the ledger's later, and
       from the run --stage speed files into, latest of all. A test is
@@ -784,8 +864,8 @@ file, and the stamp.
       settled where the acceptance the scenario list carries for it
       holds by the same rule. A setup group is settled where its latest
       verdict accepted it at the blob its file has now, where its latest
-      verdict sent it back and a test support task on its file closed
-      done after that verdict, or, with no verdict, where the scenario
+      verdict sent it back and the write stage's speed path settled it,
+      as tasks --stage speed says, or, with no verdict, where the scenario
       list's group acceptance holds that blob. It refuses neither source
       and both, and a
       round that is no closed whole-suite round.
@@ -952,13 +1032,14 @@ file, and the stamp.
       ledger with a path outside the test paths staged, and every live
       test has a result since that round; where no failure tests
       failures lists stands; and where each speed send-back, the latest
-      verdict on its test, is settled by a tests item accepted after it
-      or its test file stands at the blob the verdict recorded, its last
-      passing version, and each setup group's, the latest verdict on a
-      setup group the plan or the scenario list records, is settled by a
-      test support task on the file that holds its setup and teardown
-      closed done after it, or that file stands at the blob the verdict
-      recorded. A deferred product-slow verdict does not fail it.
+      verdict on its test, is settled by a tests item accepted after it,
+      by the speed planner's answer that writes nothing, or its test
+      file stands at the blob the verdict recorded, its last passing
+      version, and each setup group's, the latest verdict on a setup
+      group the plan or the scenario list records, is settled as tasks
+      --stage speed says, or the file that holds its setup and teardown
+      stands at the blob the verdict recorded. A deferred product-slow
+      verdict does not fail it.
       It prints SETTLED with the count of deferred verdicts and each
       one, or NOT SETTLED and each failure, and exits 2 where it does
       not hold.
@@ -986,7 +1067,9 @@ file, and the stamp.
       exclusive and shared;
       a planned new scenario whose test was never written gets no
       record, and a planned rewrite or retirement the sprint never
-      made keeps its earlier record. Each scenario the plan does not
+      made keeps its earlier record; a retirement a legacy port of the
+      plan covers is made once the latest legacy task of its file
+      records the port in its ports items. Each scenario the plan does not
       name stands as recorded. A scenario failing in its standing
       result records the open issue it waits on: an owner issue, a
       held promise, or the issue on a promised ledger defect. Each
@@ -1140,7 +1223,6 @@ DELETE_REASONS = ("orphan", "duplicate")
 CALL_KINDS = ("untested", "departure", "scope", "mechanics")
 WHOLE_CALL_KINDS = ("untested", "departure")
 PLAN_ROLES = ("story", "runtime", "sort", "programs", "budget")
-SPEED_SENDER = "speed"
 PRODUCT_SLOW = "product-slow"
 SPEED_VERDICTS = ("accepted", "sent-back", PRODUCT_SLOW)
 SPEED_BACKS = ("sent-back", PRODUCT_SLOW)
@@ -1234,11 +1316,25 @@ TEST_SUPPORT_FIELD = "test_support"
 TEST_SUPPORT_CHANGES = ("missing", "changed", "fixture", "seed")
 TEST_SUPPORT_CHANGE_TEXT = {"missing": "a missing helper", "changed": "a changed helper", "fixture": "a fixture",
                             "seed": "a seed entry"}
+SPEED_PLAN = "speed-plan"
+PLAN_REVIEW = "plan-review"
+SPEED_CHANGES = "speed_changes"
+REVIEW_POOL = "review"
+SPEED_FIELD = "speed"
+SPEED_BASES = "speed_bases"
+SPEED_VERDICT_CITE = "speed-verdict:"
+SPEED_ACTIONS = ("rewrite", "keep", "group", "nothing")
+UNWRITTEN_ANSWERS = ("keep", "nothing")
+UNRECORDED_TEXT = ("reach", "entry")
+SPEED_PLAN_KEY = "speed-plan:%d"
+PLAN_REVIEW_KEY = "plan-review:%s"
+SPEED_TEST_KEY = "speed:%s"
+SPEED_GROUP_KEY = "speed:group:%s"
 PROMPT_TEMPLATES = {"preflight": "test-preflight", TEST_SUPPORT: "test-support", "test": "test-write",
-                    "legacy": "test-legacy", "sweep": "test-sweep", "verify": "test-verify", "speed": "test-speed"}
+                    "legacy": "test-legacy", "sweep": "test-sweep", "verify": "test-verify", "speed": "test-speed",
+                    SPEED_PLAN: "test-speed-plan", PLAN_REVIEW: "test-plan-review"}
 SEEDLESS_SEED_TEXT = "a fixture (the project holds no seed)"
 PLAN_TEXT = ("reach", "entry", "waits", "kind", "setup")
-STAMPED_TEXT = ("waits", "kind", "setup")
 STORY_CITATION = re.compile(r"@story:\s*([a-z0-9][a-z0-9-]*)")
 TAIL_LINES = 40
 READ_BYTES = 65536
@@ -1246,6 +1342,8 @@ TESTING_KEYS = ("enabled", "run", "silence", "named", "leftovers", "slowest", "c
                 "reaches", "offers")
 OFFERS = ("untested", "stale", "legacy")
 RUNTIME = "runtime"
+REFACTOR = "refactor"
+PLAN_SUPPORT_CITE = "plan-support:"
 OFFERS_SHAPE = "a list naming each of %s at most once" % ", ".join(OFFERS)
 NO_RUNTIME_OFFER = ("runtime parts are planned with no offer: a sprint plans the runtime parts its work items list, "
                     "and under testing.enabled on every part with no recorded scenario")
@@ -2480,10 +2578,12 @@ def story_citations(root, folders):
 
 
 # @decision: sprints-plan-what-their-work-reaches
-def touched_stories(replan, taken, new, widen):
+# @decision: refactor-reason-plans-stories-whole
+def touched_stories(replan, taken, new, widen, refactor):
     touches = [(slug, "behavior") for slug in replan]
     touches += [(slug, group["kind"]) for group in taken for slug in group.get("stories") or []]
     touches += [(slug, "new") for slug in new] + [(slug, "widen") for slug in widen]
+    touches += [(slug, REFACTOR) for slug in refactor]
     touched = {}
     for slug, reason in touches:
         reasons = touched.setdefault(slug, [])
@@ -2614,18 +2714,30 @@ def planning_groups(touched, citations, size):
     return sorted(chunks, key=lambda chunk: chunk[0])
 
 
-def unguarded_programs(root, values):
-    programs = {}
+def path_pairs(root, values, flag, form, once):
+    pairs = {}
     for value in values:
-        path, _, reason = value.partition("=")
-        if not path.strip() or not reason.strip():
-            raise InputError("--unguarded %r: name each program a ruled issue leaves unguarded as <path>=<the owner's "
-                             "reason>" % value)
+        path, _, said = value.partition("=")
+        if not path.strip() or not said.strip():
+            raise InputError("%s %r: %s" % (flag, value, form))
         rel = project_relative(root, path.strip())
-        if rel in programs:
-            raise InputError("--unguarded names %s twice: give each program once, with one reason" % rel)
-        programs[rel] = reason.strip()
-    return [{"path": path, "reason": programs[path]} for path in sorted(programs)]
+        if rel in pairs:
+            raise InputError("%s names %s twice: %s" % (flag, rel, once))
+        pairs[rel] = said.strip()
+    return sorted(pairs.items())
+
+
+def unguarded_programs(root, values):
+    pairs = path_pairs(root, values, "--unguarded", "name each program a ruled issue leaves unguarded as <path>=<the "
+                       "owner's reason>", "give each program once, with one reason")
+    return [{"path": path, "reason": reason} for path, reason in pairs]
+
+
+# @decision: refactor-reason-plans-stories-whole
+def support_entries(root, values):
+    pairs = path_pairs(root, values, "--support", "name each test support change as <path>=<the change the suite "
+                       "command's contract needs>", "give each test support file once, with every change it needs")
+    return [{"path": path, "change": change} for path, change in pairs]
 
 
 def unguarded_inputs(unguarded):
@@ -2633,23 +2745,41 @@ def unguarded_inputs(unguarded):
                                        or "none")
 
 
-def runtime_parts(values):
+def runtime_parts(values, flag):
     odd = sorted(value for value in values if not SLUG.match(value))
     if odd:
-        raise InputError("--parts %s: name each runtime part by its slug, lower-case letters, digits, and hyphens, as "
-                         "a runtime scenario's part field and its id runtime--<part>--<class> use" % ", ".join(odd))
+        raise InputError("%s %s: name each runtime part by its slug, lower-case letters, digits, and hyphens, as "
+                         "a runtime scenario's part field and its id runtime--<part>--<class> use"
+                         % (flag, ", ".join(odd)))
     return sorted(set(values))
 
 
+# @decision: refactor-reason-plans-stories-whole
+def refactor_parts(root, values):
+    parts = runtime_parts(values, "--refactor-parts")
+    recorded = {s.get("part") for s in read_state(root)["scenarios"] if s.get("source") == RUNTIME}
+    unrecorded = [part for part in parts if part not in recorded]
+    if unrecorded:
+        raise InputError("--refactor-parts %s: the scenario list records no runtime scenario of each, and a refactor "
+                         "re-plan plans only a part's recorded scenarios; name a part whose scenarios `tests "
+                         "scenarios` lists" % ", ".join(unrecorded))
+    return parts
+
+
 # @decision: runtime-parts-planned-without-an-offer
-def runtime_marked(parts, frozen):
-    return bool(parts) or not frozen
+# @decision: refactor-reason-plans-stories-whole
+def runtime_marked(parts, frozen, refactor_ops):
+    return bool(parts) or not (frozen or refactor_ops)
 
 
-def runtime_brief(parts, frozen, marked):
+def runtime_brief(parts, frozen, marked, refactor_ops):
+    named = ", ".join(parts)
+    if refactor_ops:
+        return ("refactor parts: %s; refactor: plan each part's recorded scenarios whole against the testing "
+                "guidance, with no new scenario and no gap" % named if marked
+                else "runtime planner: none: the refactor-ops run names no refactor part")
     if not marked:
         return "runtime planner: none: testing.enabled is frozen, and no work item lists a runtime part"
-    named = ", ".join(parts)
     if frozen:
         return "runtime parts: %s; frozen: plan only their rewrites and retirements" % named
     return "runtime parts: %s" % ("%s, and every part with no recorded scenario" % named if named
@@ -2659,12 +2789,15 @@ def runtime_brief(parts, frozen, marked):
 def group_brief(stories, touched, inputs, last_run, frozen):
     named = ", ".join("%s (%s)" % (slug, "; ".join(touched[slug])) for slug in stories)
     held = "; frozen: testing.enabled is frozen, so plan no new scenario" if frozen else ""
-    return "stories: %s; %s; the last run is at %s%s" % (named, inputs, last_run or "none", held)
+    refactor = ("; refactor: plan each refactor story's recorded scenarios whole against the testing guidance, with "
+                "no new scenario and no gap" if any(REFACTOR in touched[slug] for slug in stories) else "")
+    return "stories: %s; %s; the last run is at %s%s%s" % (named, inputs, last_run or "none", held, refactor)
 
 
 # @story: grow-test-coverage-a-part-at-a-time
 # @decision: sprints-plan-what-their-work-reaches
 # @decision: legacy-suites-sorted-automatically
+# @decision: refactor-ops-follows-the-testing-state
 def cmd_groups(args, root):
     sprint = review.live_path(root, args.sprint, review.SPRINTS, "sprint", exists=False)
     testing = testing_config(root, sprint)
@@ -2672,9 +2805,12 @@ def cmd_groups(args, root):
         raise InputError("%s sets testing.enabled to %s: pass --frozen exactly where it is frozen"
                          % (CONFIG, testing["enabled"]))
     replan = sorted(set(args.replan or []))
-    unknown_stories(root, replan + (args.widen or []))
+    refactor = sorted(set(args.refactor or []))
+    unknown_stories(root, replan + (args.widen or []) + refactor)
     new = new_stories(root, sprint, args.new or [])
-    parts = runtime_parts(args.parts or [])
+    parts = runtime_parts(args.parts or [], "--parts")
+    refactored_parts = refactor_parts(root, args.refactor_parts or [])
+    support = support_entries(root, args.support or [])
     unguarded = unguarded_programs(root, args.unguarded or [])
     size = testing["group_size"]
     folders = review.declared_folders(root)
@@ -2687,7 +2823,7 @@ def cmd_groups(args, root):
     kinds = testing["offers"] or []
     offered = offer_groups(root, sorted(set(kinds) | {"legacy"}), size)
     taken = taken_offers(args.take or [], [group for group in offered if group["kind"] in kinds])
-    touched = touched_stories(replan, taken, new, widen)
+    touched = touched_stories(replan, taken, new, widen, refactor)
     sort = sorted(path for group in taken if group["kind"] == "legacy" for path in group["files"])
     kept = sorted(path for group in offered if group["kind"] == "legacy" for path in group["files"] if path not in sort)
     results = sibling(sprint, "-planning-results.json")
@@ -2696,12 +2832,16 @@ def cmd_groups(args, root):
     groups = [{"key": "group:%d" % n, "stories": chunk,
                "brief": group_brief(chunk, touched, inputs, last_run, args.frozen)}
               for n, chunk in enumerate(planning_groups(touched, citations, size), 1)]
-    marked = runtime_marked(parts, args.frozen)
+    planned_parts = refactored_parts if args.refactor_ops else parts
+    marked = runtime_marked(planned_parts, args.frozen, args.refactor_ops)
     record = {"frozen": args.frozen, "taken": [group["key"] for group in taken], "replan": replan, "new": new,
               "widen": widen, "runtime": marked, "parts": parts,
-              "runtime_brief": runtime_brief(parts, args.frozen, marked), "size": size, "unguarded": unguarded, "inputs": inputs, "last_run": last_run,
+              "runtime_brief": runtime_brief(planned_parts, args.frozen, marked, args.refactor_ops), "size": size,
+              "unguarded": unguarded, "inputs": inputs, "last_run": last_run,
               "stories": {slug: touched[slug] for slug in sorted(touched)}, "groups": groups, "sort": sort,
               "kept": kept}
+    if args.refactor_ops:
+        record.update(refactor_ops=True, refactor=refactor, refactor_parts=refactored_parts, support=support)
     write_json(root, sibling(sprint, "-groups.json"), record)
     if args.json:
         print(json.dumps(record, indent=2))
@@ -2713,7 +2853,16 @@ def cmd_groups(args, root):
     print(record["runtime_brief"])
     if args.widen is not None:
         print("widen: %s" % (", ".join(widen) or "none: no earlier plan's call left a path out of a story"))
-    if not plans_anything(record):
+    if args.refactor_ops:
+        print("refactor-ops: refactor stories: %s; refactor parts: %s"
+              % (", ".join(refactor) or "none", ", ".join(refactored_parts) or "none"))
+        print("support: %d test support changes" % len(support))
+        for entry in support:
+            print("  - %s: %s" % (entry["path"], entry["change"]))
+    if not plans_anything(record) and args.refactor_ops:
+        print("nothing to plan: the refactor-ops run names no story or runtime part to refactor, no test support "
+              "change, and no program left unguarded")
+    elif not plans_anything(record):
         print("nothing to plan: no story is re-planned, taken, new, or widened, no legacy folder is taken, no "
               "work item lists a runtime part, and no program is left unguarded")
     print("inputs: %s" % inputs)
@@ -2735,7 +2884,13 @@ def cmd_groups(args, root):
 
 
 def plans_anything(groups):
-    return bool(groups.get("stories") or groups.get("sort") or groups.get("runtime") or groups.get("unguarded"))
+    return bool(groups.get("stories") or groups.get("sort") or groups.get("runtime") or groups.get("unguarded")
+                or groups.get("support"))
+
+
+def support_listed(value):
+    return isinstance(value, list) and all(isinstance(entry, dict) and isinstance(entry.get("path"), str)
+                                           and isinstance(entry.get("change"), str) for entry in value)
 
 
 def read_groups(root, sprint):
@@ -2750,22 +2905,93 @@ def read_groups(root, sprint):
             or not isinstance(groups.get("unguarded", []), list) \
             or not all(isinstance(entry, dict) and isinstance(entry.get("path"), str)
                        for entry in groups.get("unguarded", [])) \
-            or not slug_list(groups.get("parts", [])):
+            or not slug_list(groups.get("parts", [])) \
+            or not isinstance(groups.get("refactor_ops", False), bool) \
+            or not slug_list(groups.get("refactor", [])) or not slug_list(groups.get("refactor_parts", [])) \
+            or not support_listed(groups.get("support", [])):
         raise InputError("%s does not hold planning groups: write them again with `tests groups`" % rel)
     groups.setdefault("unguarded", [])
     groups.setdefault("parts", [])
+    groups.setdefault("refactor_ops", False)
+    groups.setdefault("refactor", [])
+    groups.setdefault("refactor_parts", [])
+    groups.setdefault("support", [])
     return groups
 
 
 # @decision: runtime-parts-planned-without-an-offer
+# @decision: refactor-reason-plans-stories-whole
 def runtime_planned(scenario, groups):
+    if groups["refactor_ops"]:
+        return scenario.get("part") in groups["refactor_parts"]
     return bool(groups.get("runtime")) and (not groups.get("frozen") or scenario.get("part") in groups["parts"])
 
 
 def runtime_standing(scenario, groups):
+    if groups["refactor_ops"]:
+        return "the rules: the refactor-ops run names no refactor part %s" % scenario.get("part")
     if not groups.get("runtime"):
         return "the rules: no runtime planner ran"
     return "the rules: testing.enabled is frozen, and no work item lists its part %s" % scenario.get("part")
+
+
+def refactor_stories(groups):
+    return {slug for slug, reasons in groups["stories"].items() if reasons and all(r == REFACTOR for r in reasons)}
+
+
+# @decision: refactor-reason-plans-stories-whole
+def refactored(scenario, groups):
+    story = STORY_SOURCE.match(scenario.get("source") or "")
+    if story:
+        return story.group(1) in refactor_stories(groups)
+    return scenario.get("source") == RUNTIME and groups["refactor_ops"] \
+        and scenario.get("part") in groups["refactor_parts"]
+
+
+def refactor_scope_text(scenario):
+    story = STORY_SOURCE.match(scenario.get("source") or "")
+    if story:
+        return "its story %s is planned under the refactor reason" % story.group(1)
+    return "the refactor-ops run plans its runtime part %s under the refactor reason" % scenario.get("part")
+
+
+# @decision: refactor-reason-plans-stories-whole
+def refactor_refusals(scenario, recorded, groups):
+    sid, action = scenario["id"], scenario["action"]
+    if action == "new" and scenario.get("source") == RUNTIME and groups["refactor_ops"]:
+        return ["scenario %s: new, and the refactor-ops run plans no new outcome, so it plans no new runtime scenario; "
+                "plan only a keep, a rewrite, or a retire of each recorded scenario of its refactor parts" % sid]
+    if not refactored(scenario, groups):
+        return []
+    if action == "new":
+        return ["scenario %s: new, and %s, which plans no new scenario; plan only a keep, a rewrite, or a retire of "
+                "each recorded scenario" % (sid, refactor_scope_text(scenario))]
+    gap_retire = action == "retire" and scenario.get("gap") is True
+    if gap_retire or (action == "gap" and not (recorded or {}).get("gap")):
+        return ["scenario %s: %s, and %s, which plans no gap; keep the test, rewrite it where the testing guidance "
+                "asks, or retire it with a call where the guidance no longer counts it as a scenario"
+                % (sid, "a retire with gap true" if gap_retire else "a gap", refactor_scope_text(scenario))]
+    return []
+
+
+def ported_test(entry, test):
+    return entry["sort"] == "port" and bool(entry["path"]) and bool(test) \
+        and os.path.normpath(entry["path"]) == os.path.normpath(test["path"]) \
+        and (not entry["name"] or entry["name"] == test.get("name"))
+
+
+# @decision: refactor-reason-plans-stories-whole
+# @decision: legacy-suites-sorted-automatically
+def ported_retires(plan, old_by_id):
+    covered = {}
+    for s in plan["scenarios"]:
+        if s["action"] != "retire":
+            continue
+        test = s.get("test") or (old_by_id.get(s["id"]) or {}).get("test")
+        entry = next((entry for entry in plan["legacy"] if ported_test(entry, test)), None)
+        if entry is not None:
+            covered[s["id"]] = entry
+    return covered
 
 
 def unplanned_story(slug, groups, tasks):
@@ -2970,6 +3196,10 @@ def assembled_plan(root, run, sprint, frozen):
         raise InputError("the groups plan the runtime scenarios, and no runtime task closed done: file one, or "
                          "refile it, and drain")
     origins = {("story", slug): (None, task) for slug, task in items["stories"].items()}
+    runtime_tasks = sorted((task for task in tasks if task.get("role") == RUNTIME and task["id"] in done),
+                           key=task_order)
+    if runtime_tasks:
+        origins[(RUNTIME, RUNTIME)] = (None, runtime_tasks[-1]["id"])
     scenario_items = items["scenarios"]
     nameless = [item for item in scenario_items if not text_field(item, "id")]
     if nameless:
@@ -3094,6 +3324,8 @@ def assembled_plan(root, run, sprint, frozen):
             "questions": [questions[path] for path in sorted(questions)], "calls": calls,
             "folders": review.declared_folders(root), "stories": sorted(items["stories"]), "budget": budget,
             "controls": controls, SETUP_GROUPS: setup_groups, "kept": sorted(kept_files(groups["kept"], legacy, claimed))}
+    if groups["refactor_ops"]:
+        plan["support"] = [dict(entry) for entry in groups["support"]]
     previous = read_json(root, sibling(sprint, "-plan.json"), "`tests plan` writes it, so assemble it again")
     if isinstance(previous, dict) and previous.get(SET_ASIDE):
         plan[SET_ASIDE] = previous[SET_ASIDE]
@@ -3150,6 +3382,45 @@ def budget_failures(budget, origins):
     return failures
 
 
+def scenario_shape_failures(scenario, old, state, testing, unrecorded=()):
+    sid, action = scenario["id"], scenario["action"]
+    failures = []
+    if action in ("keep", "rewrite", "retire") and sid not in old:
+        failures.append("scenario %s: %s names a scenario the stamp did not record" % (sid, action))
+    if action in ("new", "adopt") and sid in old and not old[sid].get("gap"):
+        failures.append("scenario %s: %s names a scenario the stamp already recorded with a test" % (sid, action))
+    test = scenario.get("test") or (old.get(sid) or {}).get("test")
+    if action in ("new", "rewrite", "adopt") and not scenario.get("test"):
+        failures.append("scenario %s: %s names no test path" % (sid, action))
+    written = action in ("new", "rewrite")
+    if written and not scenario.get("reach") and "reach" not in unrecorded:
+        failures.append("scenario %s: %s says nowhere how its test reaches the code" % (sid, action))
+    if written and not scenario.get("entry") and "entry" not in unrecorded:
+        failures.append("scenario %s: %s names no entry, the program its test reaches" % (sid, action))
+    if written and not scenario.get("kind"):
+        failures.append("scenario %s: %s names no kind, the kind of test it is, such as unit, cli, browser, or stack"
+                        % (sid, action))
+    if written and not scenario.get("setup"):
+        failures.append("scenario %s: %s names no setup, what its test needs in place before it runs" % (sid, action))
+    if "gap" in scenario and scenario["gap"] is not True:
+        failures.append("scenario %s: gap %s is true or absent" % (sid, json.dumps(scenario["gap"])))
+    elif scenario.get("gap") and written:
+        failures.append("scenario %s: gap goes with a retire, whose test task deletes the test and whose stamp records "
+                        "the gap, not with %s" % (sid, action))
+    if action == "gap" and scenario.get("test"):
+        failures.append("scenario %s: a gap has no test" % sid)
+    locks = scenario.get("locks")
+    if "locks" in scenario and not (locks_held(locks) and slug_list([lock["name"] for lock in locks])
+                                    and all(lock["mode"] in LOCK_MODES for lock in locks)):
+        failures.append("scenario %s: locks %s is not %s, each name a slug, [] for an isolated test"
+                        % (sid, json.dumps(scenario["locks"]), LOCKS_SHAPE))
+    elif action not in ("retire", "gap"):
+        failures.extend(lock_refusals(state, [(sid, scenario.get("locks") or [])]))
+    if action not in ("retire", "gap") and test and testing["named"] and not test.get("name"):
+        failures.append("scenario %s: testing.named is true, and test %s names none" % (sid, test["path"]))
+    return failures
+
+
 # @decision: scenario-list-maps-each-test-without-a-tag
 # @decision: runtime-parts-declared-in-the-scenario-list
 # @decision: legacy-suites-sorted-automatically
@@ -3170,6 +3441,7 @@ def plan_failures(root, sprint, plan, state, origins, planner_written, frozen):
         for path in test_support:
             kept_test_support.setdefault(path, set()).add(sid)
     read_by_kept = kept_readers(plan["legacy"])
+    refactor_ports = [entry for sid, entry in ported_retires(plan, old).items() if refactored(planned[sid], groups)]
     for scenario in plan["scenarios"]:
         sid, action = scenario["id"], scenario["action"]
         here = [("scenario", sid)]
@@ -3195,27 +3467,13 @@ def plan_failures(root, sprint, plan, state, origins, planner_written, frozen):
                 and not runtime_planned(old[sid], groups):
             failures.append(rested(origins, here, "scenario %s: %s of runtime part %s, which %s, so it stands as "
                                    "recorded; plan it keep" % (sid, action, old[sid].get("part"),
-                                                               "no work item lists under frozen" if groups.get("runtime")
-                                                               else "no runtime planner plans")))
-        if action in ("keep", "rewrite", "retire") and sid not in old:
-            failures.append(rested(origins, here, "scenario %s: %s names a scenario the stamp did not record" % (sid, action)))
-        if action in ("new", "adopt") and sid in old and not old[sid].get("gap"):
-            failures.append(rested(origins, here, "scenario %s: %s names a scenario the stamp already recorded with a test"
-                                   % (sid, action)))
+                                                               "no --refactor-parts of the refactor-ops run names"
+                                                               if groups["refactor_ops"]
+                                                               else "no work item lists under frozen"
+                                                               if groups.get("runtime") else "no runtime planner plans")))
+        failures.extend(rested(origins, here, refusal) for refusal in refactor_refusals(scenario, old.get(sid), groups))
+        failures.extend(rested(origins, here, text) for text in scenario_shape_failures(scenario, old, state, testing))
         test = scenario.get("test") or (old.get(sid) or {}).get("test")
-        if action in ("new", "rewrite", "adopt") and not scenario.get("test"):
-            failures.append(rested(origins, here, "scenario %s: %s names no test path" % (sid, action)))
-        if action in ("new", "rewrite") and not scenario.get("reach"):
-            failures.append(rested(origins, here, "scenario %s: %s says nowhere how its test reaches the code" % (sid, action)))
-        if action in ("new", "rewrite") and not scenario.get("entry"):
-            failures.append(rested(origins, here, "scenario %s: %s names no entry, the program its test reaches"
-                                   % (sid, action)))
-        if action in ("new", "rewrite") and not scenario.get("kind"):
-            failures.append(rested(origins, here, "scenario %s: %s names no kind, the kind of test it is, such as unit, "
-                                   "cli, browser, or stack" % (sid, action)))
-        if action in ("new", "rewrite") and not scenario.get("setup"):
-            failures.append(rested(origins, here, "scenario %s: %s names no setup, what its test needs in place before "
-                                   "it runs" % (sid, action)))
         if action == "new" and frozen:
             failures.append(rested(origins, here, "scenario %s: new, and testing.enabled is frozen, so the plan adds no "
                                    "scenario; plan it as a call of kind untested that names the outcome" % sid))
@@ -3229,25 +3487,7 @@ def plan_failures(root, sprint, plan, state, origins, planner_written, frozen):
                                    "scenario %s: its entry %s is a program no story serves, which the plan's question "
                                    "sends to the intake, so the plan holds no test for it until a story or its "
                                    "unguarded record stands" % (sid, scenario["entry"])))
-        if "gap" in scenario and scenario["gap"] is not True:
-            failures.append(rested(origins, here, "scenario %s: gap %s is true or absent" % (sid, json.dumps(scenario["gap"]))))
-        elif scenario.get("gap") and action in ("new", "rewrite"):
-            failures.append(rested(origins, here, "scenario %s: gap goes with a retire, whose test task deletes the "
-                                   "test and whose stamp records the gap, not with %s" % (sid, action)))
-        if action == "gap" and scenario.get("test"):
-            failures.append(rested(origins, here, "scenario %s: a gap has no test" % sid))
-        locks = scenario.get("locks")
-        if "locks" in scenario and not (locks_held(locks) and slug_list([lock["name"] for lock in locks])
-                                        and all(lock["mode"] in LOCK_MODES for lock in locks)):
-            failures.append(rested(origins, here, "scenario %s: locks %s is not %s, each name a slug, [] for an "
-                                   "isolated test" % (sid, json.dumps(scenario["locks"]), LOCKS_SHAPE)))
-        elif action not in ("retire", "gap"):
-            failures.extend(rested(origins, here, refusal)
-                            for refusal in lock_refusals(state, [(sid, scenario.get("locks") or [])]))
         if action not in ("retire", "gap") and test:
-            if testing["named"] and not test.get("name"):
-                failures.append(rested(origins, here, "scenario %s: testing.named is true, and test %s names none"
-                                       % (sid, test["path"])))
             key = locator(test)
             if key in seen_tests:
                 failures.append(rested(origins, [("scenario", seen_tests[key])] + here,
@@ -3263,14 +3503,20 @@ def plan_failures(root, sprint, plan, state, origins, planner_written, frozen):
                 continue
             if old[sid].get("source") == RUNTIME and not runtime_planned(old[sid], groups):
                 continue
-            failures.append(rested(origins, [("story", story.group(1))] if story else [],
+            here = [("story", story.group(1))] if story else [(RUNTIME, RUNTIME)]
+            if refactored(old[sid], groups):
+                failures.append(rested(origins, here, "scenario %s: the stamp recorded it, %s, which plans every "
+                                       "recorded scenario whole, and the planner names it nowhere; plan it keep, "
+                                       "rewrite, or retire" % (sid, refactor_scope_text(old[sid]))))
+                continue
+            failures.append(rested(origins, here if story else [],
                                    "scenario %s: the stamp recorded it, and the plan says nothing of it" % sid))
     for entry in plan["legacy"]:
         where = locator(entry) or "-"
         here = [("legacy", entry["path"], entry["name"])]
         if not entry["path"]:
             failures.append(rested(origins, here, "legacy entry %r names no path" % entry["note"]))
-        elif os.path.normpath(entry["path"]) not in taken_files:
+        elif os.path.normpath(entry["path"]) not in taken_files and not any(entry is port for port in refactor_ports):
             failures.append(rested(origins, here, "legacy %s: it lies outside the legacy folders the owner took, and the "
                                    "plan keeps it as it stands; drop the entry" % where))
         elif entry["sort"] not in SORTS:
@@ -3360,6 +3606,8 @@ def print_counts(plan):
     print("unguarded programs: %d; program questions for the intake: %d; calls: %d"
           % (len(plan["unguarded"]), len(plan.get("questions") or []), len(plan["calls"])))
     print("test files kept as they stand: %d" % len(plan.get("kept") or []))
+    if "support" in plan:
+        print("test support changes: %d" % len(plan["support"]))
 
 
 def scenario_story(scenario):
@@ -3551,6 +3799,13 @@ def print_plan(plan, support):
         print("- `%s`: no scenario claims it, and its folder was not taken, so a later sprint may take it" % path)
     if not plan.get("kept"):
         print("None.")
+    if "support" in plan:
+        print()
+        print("## Test support changes")
+        for entry in plan["support"]:
+            print("- `%s`: %s" % (entry["path"], entry["change"]))
+        if not plan["support"]:
+            print("None.")
     print()
     print("## Unguarded programs")
     for e in plan["unguarded"]:
@@ -4462,6 +4717,7 @@ def lock_failures(entry):
 
 # @decision: setup-groups-share-one-setup
 # @decision: round-failure-cleared-by-a-later-round
+# @decision: rounds-checked-against-the-locks
 def group_failures(entry):
     holders = round_holders(entry)
     failures = []
@@ -5410,9 +5666,14 @@ def round_failures(root, sprint, entry):
 
 
 # @decision: speed-read-at-three-points
-def suite_fault(failure):
-    return failure["scenario"].startswith((LOCKS_PREFIX, GROUPS_PREFIX)) \
-        or (failure.get("tail") or "").startswith(SETUP_FAILED)
+def setup_failed(failure):
+    return (failure.get("tail") or "").startswith(SETUP_FAILED)
+
+
+# @decision: speed-read-at-three-points
+def breached_tests(root, sprint, entry):
+    return {sid for failure in round_failures(root, sprint, entry)
+            if failure["scenario"].startswith((LOCKS_PREFIX, GROUPS_PREFIX)) for sid in failure["tests"]}
 
 
 # @decision: product-slow-fixes-ride-a-round-that-runs-anyway
@@ -5898,24 +6159,28 @@ def cmd_reports(args, root):
 def unsettled_send_backs(root, sprint, live):
     runs = record_runs(root, sprint)
     items, records = ledger_items(root, runs, "speed"), latest_tests(ledger_items(root, runs, "tests"))
+    writes = speed_writes(root, runs)
     found = []
     for sid in sorted({text_field(item, "scenario") for item in items if text_field(item, "scenario")}):
         verdict = latest_verdict(items, "scenario", sid, SPEED_VERDICTS)
         entry = live.get(sid)
         if verdict is None or verdict["state"] != "sent-back" or entry is None or not (entry["test"] or {}).get("path"):
             continue
-        if rewrite_accepted(records, sid, verdict) or test_blob(root, entry) == text_field(verdict, "digest"):
+        if rewrite_accepted(records, sid, verdict) or test_blob(root, entry) == text_field(verdict, "digest") \
+                or (planned_verdict(verdict) and answered_unwritten(writes, verdict)):
             continue
         found.append("speed item %s sent %s back, and no accepted rewrite settles it nor does its test file stand at "
                      "its last passing version, blob %s: accept the rewrite, or return the test file to that blob"
                      % (verdict["id"], sid, text_field(verdict, "digest") or "-"))
-    for gid, path, verdict in unwritten_groups(items, test_support_tasks(root, runs), live):
+    for gid, path, verdict in unwritten_groups(items, writes, live):
         if blob_of(root, os.path.normpath(path), False) == text_field(verdict, "digest"):
             continue
-        found.append("speed item %s sent setup group %s back, and no test support task on its setup file %s closed "
-                     "done after it, nor does that file stand at its last passing version, blob %s: run --stage write "
-                     "until its test support task closes done, or return the file to that blob"
-                     % (verdict["id"], gid, path, text_field(verdict, "digest") or "-"))
+        writer = ("the task that writes the speed planner's change to the group" if planned_verdict(verdict)
+                  else "a test support task on its setup file")
+        found.append("speed item %s sent setup group %s back, and %s did not close done after it, nor does %s stand "
+                     "at its last passing version, blob %s: run --stage write and --stage verify until that task "
+                     "closes done, or return the file to that blob"
+                     % (verdict["id"], gid, writer, path, text_field(verdict, "digest") or "-"))
     return found
 
 
@@ -5998,14 +6263,20 @@ def cmd_bound(args, root):
 def cmd_slowest(args, root):
     sprint = review.live_path(root, args.sprint, review.SPRINTS, "sprint")
     source = STATE_SOURCE if args.from_state else args.round
-    picked = speed_candidates(root, sprint, source, run_file(root, sprint))
+    candidates = speed_candidates(root, sprint, source, run_file(root, sprint))
+    picked = candidates["picked"]
     if args.json:
-        print(json.dumps(picked, indent=2))
+        shown = picked if source == STATE_SOURCE else {"picked": picked, "left_out": candidates["left_out"]}
+        print(json.dumps(shown, indent=2))
         return 0
     origin = "the ranking %s carries" % STATE if source == STATE_SOURCE else "round %d" % source
+    if source != STATE_SOURCE:
+        print("left out for a lock breach or a setup group breach of round %d: %s"
+              % (source, ", ".join(candidates["left_out"]) or "none"))
     if not picked:
-        print("no unsettled test or setup group in %s: every ranked test's and setup group's speed is settled, or "
-              "none has a passing whole-suite time at its file as it stands" % origin)
+        print("no unsettled test or setup group in %s: every ranked test's and setup group's speed is settled, %s"
+              "or none has a passing whole-suite time at its file as it stands"
+              % (origin, "" if source == STATE_SOURCE else "or every one a breach left out, "))
         return 0
     print("%d unsettled tests and setup groups from %s, ranked by what each costs the round's wall time under its "
           "stacks and locks (%s):" % (len(picked), origin, stacks_text(picked[0]["stacks"])))
@@ -6422,7 +6693,12 @@ def planned_test_support(plan, s):
 
 
 def cited_scenarios(task):
-    return {cite for cite in task.get("cites") or [] if not cite.startswith(TEST_SUPPORT_CITE)}
+    return {cite for cite in task.get("cites") or []
+            if not cite.startswith((TEST_SUPPORT_CITE, PLAN_SUPPORT_CITE, SPEED_VERDICT_CITE))}
+
+
+def cited_plan_support(task):
+    return {cite[len(PLAN_SUPPORT_CITE):] for cite in task.get("cites") or [] if cite.startswith(PLAN_SUPPORT_CITE)}
 
 
 def cited_test_support_items(task):
@@ -6478,10 +6754,6 @@ def write_refusals(run, tasks, items):
 def awaits_verifier(item):
     return item["state"] == "open" and test_of(item) is not None and not field(item, "retired") \
         and not field(item, "gap")
-
-
-def sender_of(item):
-    return "the speed reviewer" if text_field(item, "by") == SPEED_SENDER else "the verifier"
 
 
 def test_tasks_citing(tasks, sid):
@@ -6572,8 +6844,8 @@ def refiled_tests(plan, records, tasks, holders, filings, state, pass_test_suppo
         s = by_id.get(sid) or carried_scenario(state, sid)
         test_support = rewrite_test_support(plan, s, item)
         base = grouped_brief(plan, s, test_support, support, scopes) if s else briefed_line(last, sid)
-        brief = "%s\n%s sent the test back: %s" % (
-            base, sender_of(item).capitalize(), text_field(item, "reason") or first_line(item.get("body")))
+        brief = "%s\nThe verifier sent the test back: %s" % (
+            base, text_field(item, "reason") or first_line(item.get("body")))
         groups.setdefault(test_group(s, last), []).append(
             {"id": sid, "files": rewrite_files(plan, s, item, state.get(sid)), "brief": brief, "waits": set()})
     planned_test_chunks(filings, holders, numbers, groups, size, pass_test_support)
@@ -6619,7 +6891,7 @@ def blocked_on_test_support(tasks, items):
 
 # @decision: seed-recommended-never-required
 # @decision: tests-isolated-unless-declared
-def test_support_brief(path, scenarios, items, testing, support, plan, scopes, groups):
+def test_support_brief(path, scenarios, items, changes, testing, support, plan, scopes, groups):
     labels = (TEST_SUPPORT_CHANGE_TEXT if testing["setup"] is not None
               else dict(TEST_SUPPORT_CHANGE_TEXT, seed=SEEDLESS_SEED_TEXT))
     locks = support.get(os.path.normpath(path)) or []
@@ -6646,13 +6918,18 @@ def test_support_brief(path, scenarios, items, testing, support, plan, scopes, g
         lines += ["- test support item %s (%s, scenario %s): %s" % (
             item["id"], labels.get(text_field(item, "change"), text_field(item, "change")),
             text_field(item, "scenario") or "-", item.get("body") or "") for item in items]
+    if changes:
+        lines.append("Test support changes the plan names, each a change the suite command's contract needs:")
+        lines += ["- %s" % entry["change"] for entry in changes]
     return "\n".join(lines)
 
 
+# @decision: refactor-reason-plans-stories-whole
 def stage_test_support(plan, filed, tasks, items, holders, filings, testing, reopened, support, scopes, groups):
     test_support = sorted((task for task in tasks if task.get("role") == TEST_SUPPORT), key=task_order)
-    served, count, latest = {}, {}, {}
+    served, count, latest, changed = {}, {}, {}, set()
     for task in test_support:
+        changed |= cited_plan_support(task)
         for path in task.get("files") or []:
             served.setdefault(path, set()).update(cited_scenarios(task))
             count[path] = count.get(path, 0) + 1
@@ -6670,17 +6947,397 @@ def stage_test_support(plan, filed, tasks, items, holders, filings, testing, reo
         if item["state"] == "open" and item["id"] not in briefed and path \
                 and (path not in held or item["id"] in reopened):
             open_items.setdefault(path, []).append(item)
-    for path in sorted(set(wanting) | set(open_items)):
+    changes = {entry["path"]: [entry] for entry in plan.get("support") or [] if entry["path"] not in changed}
+    for path in sorted(set(wanting) | set(open_items) | set(changes)):
         n = count.get(path, 0) + 1
         key = "%s:%s" % (TEST_SUPPORT, path) if n == 1 else "%s:%s:%d" % (TEST_SUPPORT, path, n)
-        scenarios, mine = wanting.get(path, []), open_items.get(path, [])
+        scenarios, mine, asked = wanting.get(path, []), open_items.get(path, []), changes.get(path, [])
         cites = sorted(s["id"] for s in scenarios) + [TEST_SUPPORT_CITE + item["id"] for item in mine]
+        cites += [PLAN_SUPPORT_CITE + entry["path"] for entry in asked]
         filing = planned_file(filings, holders, TEST_SUPPORT, key, [path],
-                              test_support_brief(path, scenarios, mine, testing, support, plan, scopes, groups),
+                              test_support_brief(path, scenarios, mine, asked, testing, support, plan, scopes, groups),
                               cites=cites)
         latest[path] = filing["task"]
         briefed.update(item["id"] for item in mine)
     return latest, briefed
+
+
+def closed_done(task):
+    return task.get("state") == "closed" and task.get("outcome") == "done"
+
+
+def closed_short(task):
+    return task.get("state") == "closed" and task.get("outcome") != "done"
+
+
+# @decision: speed-verdicts-planned-as-one-pass
+def planned_verdict(verdict):
+    return field(verdict, "note") is not None
+
+
+def verdict_cite(verdict):
+    return SPEED_VERDICT_CITE + verdict["id"]
+
+
+def cited_verdicts(task):
+    return [cite[len(SPEED_VERDICT_CITE):] for cite in task.get("cites") or [] if cite.startswith(SPEED_VERDICT_CITE)]
+
+
+def verdict_subject(verdict):
+    gid = text_field(verdict, SETUP_GROUP)
+    if gid:
+        return SETUP_GROUP, gid, GROUP_VERDICTS
+    return "scenario", text_field(verdict, "scenario"), SPEED_VERDICTS
+
+
+def role_chains(tasks, role):
+    chains = {}
+    for task in sorted(tasks, key=task_order):
+        if task.get("role") == role:
+            chains.setdefault(task.get("key"), []).append(task)
+    return chains
+
+
+def numbered_key(base, taken):
+    key, n = base, 1
+    while key in taken:
+        n += 1
+        key = "%s:%d" % (base, n)
+    taken.add(key)
+    return key
+
+
+# @decision: speed-verdicts-planned-as-one-pass
+def unplanned_verdicts(items, tasks):
+    cited = {vid for task in tasks if task.get("role") == SPEED_PLAN for vid in cited_verdicts(task)}
+    found = []
+    for item in sorted(items, key=task_order):
+        if item["state"] != "sent-back" or not planned_verdict(item) or item["id"] in cited:
+            continue
+        name, value, states = verdict_subject(item)
+        latest = latest_verdict(items, name, value, states) if value else None
+        if latest is not None and latest["id"] == item["id"]:
+            found.append(item)
+    return found
+
+
+def verdict_line(item):
+    gid = text_field(item, SETUP_GROUP)
+    subject = ("setup group %s, its setup and teardown in %s" % (gid, text_field(item, "file") or "-") if gid
+               else "scenario %s, test %s, test support digest %s" % (
+                   text_field(item, "scenario"), text_field(item, "test") or "-", text_field(item, "support") or "-"))
+    return "- speed verdict %s (speed task %s): %s, blob %s, median %ss, rank %s; note: %s" % (
+        item["id"], item.get("task") or "-", subject, text_field(item, "digest") or "-",
+        text_field(item, "seconds") or "-", text_field(item, "rank") or "-", text_field(item, "note") or "-")
+
+
+def recorded_group_line(group, where):
+    return "- setup group %s, as %s records it: its setup and teardown in %s; test support %s; tests %s" % (
+        group["id"], where, group["file"], ", ".join(group[TEST_SUPPORT_FIELD]) or "none",
+        ", ".join(group.get("tests") or []) or "none")
+
+
+# @decision: speed-verdicts-planned-as-one-pass
+# @decision: setup-groups-share-one-setup
+def speed_plan_brief(verdicts, plan, state):
+    planned = {group["id"]: group for group in plan.get(SETUP_GROUPS) or []}
+    lines = ["speed plan: the %d sent-back speed verdicts of one speed pass, to read together:" % len(verdicts)]
+    lines += [verdict_line(item) for item in verdicts]
+    groups = [recorded_group_line(planned[gid], "the plan") for gid in sorted(planned)]
+    groups += [recorded_group_line(group, "the scenario list") for group in state[SETUP_GROUPS]
+               if group["id"] not in planned]
+    lines.append("The setup groups the plan and the scenario list record:" if groups
+                 else "The setup groups the plan and the scenario list record: none.")
+    return "\n".join(lines + groups)
+
+
+def speed_review_brief(task):
+    return ("speed plan %s: review the changes speed plan task %s recorded in the %s pool, which the write stage "
+            "merged into the plan; record each finding with refile=%s" % (task["id"], task["id"], SPEED_CHANGES,
+                                                                           task["id"]))
+
+
+def revision_brief(task, findings):
+    return "%s\nrevise task %s: %s" % (task.get("brief") or "", task["id"], "; ".join(
+        "finding %s at %s: %s" % (item["id"], text_field(item, "site") or "-", text_field(item, "fix")
+                                  or first_line(item.get("body"))) for item in findings))
+
+
+# @decision: speed-verdicts-planned-as-one-pass
+def refiled_once(filings, holders, chain, what, unfinished):
+    last = chain[-1]
+    shorts = [task for task in chain if closed_short(task)]
+    if len(shorts) >= 2:
+        unfinished.append("%s %s: tasks %s closed short of done twice, the last %s: %s; the speed path stops for its "
+                          "pass" % (what, last.get("key"), ", ".join(task["id"] for task in shorts),
+                                    last.get("outcome"), last.get("result") or "-"))
+        return
+    planned_refile(filings, holders, last, "%s\nThe last %s task, %s, closed %s: %s" % (
+        last.get("brief") or "", what, last["id"], last.get("outcome"), last.get("result") or "-"))
+
+
+def restore_entries(entries, saved):
+    for name, value in saved.items():
+        if value is None:
+            entries.pop(name, None)
+        else:
+            entries[name] = value
+
+
+# @decision: speed-verdicts-planned-as-one-pass
+def speeded_scenario(planned, recorded, change, action):
+    if planned is not None and planned["action"] in ("new", "rewrite", "adopt"):
+        return dict(planned), UNRECORDED_TEXT if planned.get(SPEED_FIELD) else ()
+    entry = dict(planned) if planned is not None else dict(recorded, test_support=test_support_of(recorded))
+    entry["action"] = action
+    if action == "rewrite":
+        entry.pop("ruling", None)
+    return entry, UNRECORDED_TEXT
+
+
+def speed_plan_base(root, sprint):
+    standing = written_plan(root, sprint)
+    if standing is not None:
+        return standing
+    built = sprint_plan(root, sprint)
+    built.update({"commit": git(root, "rev-parse", "HEAD").strip(), "calls": [], "controls": [], "stories": [],
+                  SETUP_GROUPS: []})
+    return built
+
+
+# @decision: speed-verdicts-planned-as-one-pass
+# @decision: setup-groups-share-one-setup
+# @decision: failed-speed-rewrite-returns-to-its-last-passing-version
+def merged_speed_plan(root, sprint, run, key, task, answer, cited):
+    state = read_state(root)
+    testing = testing_config(root, sprint)
+    plan = speed_plan_base(root, sprint)
+    old = {s["id"]: s for s in state["scenarios"]}
+    recorded_groups = {group["id"]: group for group in state[SETUP_GROUPS]}
+    base = plan.setdefault(SPEED_BASES, {}).setdefault("%s#%s" % (run, key), {"scenarios": {}, SETUP_GROUPS: {}})
+    by_id = {s["id"]: s for s in plan["scenarios"]}
+    groups = {group["id"]: group for group in plan[SETUP_GROUPS]}
+    restore_entries(by_id, base["scenarios"])
+    restore_entries(groups, base[SETUP_GROUPS])
+    cited_ids = {verdict["id"] for verdict in cited}
+    failures, origins, touched, answered, formed = [], {}, {}, set(), set()
+    for change in sorted(answer, key=task_order):
+        here = origin_text(item_origin(change))
+        action, verdicts = text_field(change, "action"), list_field(change, "verdicts")
+        answered |= set(verdicts)
+        if not verdicts:
+            failures.append("%s: it names no verdict it answers" % here)
+        stray = sorted(set(verdicts) - cited_ids)
+        if stray:
+            failures.append("%s: it answers %s, which speed plan task %s does not cite" % (here, ", ".join(stray),
+                                                                                         task["id"]))
+        if action not in SPEED_ACTIONS:
+            failures.append("%s: action %s is not one of %s" % (here, json.dumps(action), ", ".join(SPEED_ACTIONS)))
+            continue
+        if action == "nothing":
+            continue
+        if action == "group":
+            gid = text_field(change, "id")
+            if not gid:
+                failures.append("%s: a group change names no id" % here)
+                continue
+            base[SETUP_GROUPS].setdefault(gid, groups.get(gid))
+            groups[gid] = {"id": gid, "file": text_field(change, "file") or "",
+                           TEST_SUPPORT_FIELD: list_field(change, TEST_SUPPORT_FIELD), "text": change.get("body") or "",
+                           "tests": []}
+            origins[("setup_group", gid)] = item_origin(change)
+            formed.add(gid)
+            continue
+        sid = text_field(change, "scenario")
+        planned = by_id.get(sid)
+        if not sid or (planned is None and sid not in old):
+            failures.append("%s: a %s names scenario %s, which neither the plan nor %s records" % (
+                here, action, sid or "-", STATE))
+            continue
+        if planned is not None and planned["action"] in ("retire", "gap"):
+            failures.append("%s: a %s names scenario %s, which the plan plans as a %s" % (here, action, sid,
+                                                                                       planned["action"]))
+            continue
+        base["scenarios"].setdefault(sid, planned)
+        entry, unrecorded = speeded_scenario(planned, old.get(sid), change, action)
+        entry.update({name: text_field(change, name) for name in PLAN_TEXT if text_field(change, name)})
+        moved = text_field(change, SETUP_GROUP)
+        if moved == OWN_GROUP:
+            entry.pop(SETUP_GROUP, None)
+        elif moved:
+            entry[SETUP_GROUP] = moved
+        elif action == "keep":
+            failures.append("%s: a keep moves a test with no change to its file, and names no setup_group" % here)
+        entry[SPEED_FIELD] = sorted(set(entry.get(SPEED_FIELD) or []) | set(verdicts))
+        by_id[sid] = entry
+        touched[sid] = unrecorded
+        origins[("scenario", sid)] = item_origin(change)
+    failures += ["speed verdict %s: no %s item of speed plan task %s answers it" % (vid, SPEED_CHANGES, task["id"])
+                 for vid in sorted(cited_ids - answered)]
+    members = {}
+    for sid, s in by_id.items():
+        if s.get(SETUP_GROUP) and s["action"] not in ("retire", "gap"):
+            members.setdefault(s[SETUP_GROUP], set()).add(sid)
+            if s[SETUP_GROUP] not in groups and s[SETUP_GROUP] in recorded_groups:
+                groups[s[SETUP_GROUP]] = dict(recorded_groups[s[SETUP_GROUP]], text="")
+    for sid, s in old.items():
+        if sid not in by_id and s.get(SETUP_GROUP):
+            members.setdefault(s[SETUP_GROUP], set()).add(sid)
+    for gid in list(groups):
+        groups[gid] = dict(groups[gid], tests=sorted(members.get(gid, ())))
+        if not groups[gid]["tests"] and gid not in formed:
+            groups.pop(gid)
+    plan["scenarios"] = sorted(by_id.values(), key=lambda s: s["id"])
+    plan[SETUP_GROUPS] = [groups[gid] for gid in sorted(groups)]
+    for sid, unrecorded in sorted(touched.items()):
+        failures += [rested(origins, [("scenario", sid)], text)
+                     for text in scenario_shape_failures(by_id[sid], old, state, testing, unrecorded)]
+    failures += control_failures(plan, origins) + setup_group_failures(plan, origins, state)
+    if failures:
+        raise InputError("--stage write files nothing: the changes speed plan task %s recorded do not hold, so the "
+                         "plan takes none of them; surface it as a genuine blocker:\n%s"
+                         % (task["id"], "\n".join("- %s" % failure for failure in failures)))
+    write_json(root, sibling(sprint, "-plan.json"), plan)
+    for change in answer:
+        if change["state"] == "open":
+            tasks_run(root, run, "item", "set", change["id"], "--state", "merged")
+    print("speed plan: merged the %d changes of speed plan task %s into %s"
+          % (len(answer), task["id"], sibling(sprint, "-plan.json")), file=sys.stderr, flush=True)
+
+
+# @decision: speed-verdicts-planned-as-one-pass
+def speed_passes(root, sprint, run, tasks, prompts, filings, holders, unfinished):
+    items = run_items(root, run, "speed")
+    changes = run_items(root, run, SPEED_CHANGES)
+    findings = run_items(root, run, REVIEW_POOL)
+    plans = role_chains(tasks, SPEED_PLAN)
+    reviews = role_chains(tasks, PLAN_REVIEW)
+    fresh = unplanned_verdicts(items, tasks)
+    if fresh:
+        if SPEED_PLAN not in prompts:
+            raise unregistered(sprint, run, SPEED_PLAN, "write")
+        planned_file(filings, holders, SPEED_PLAN, SPEED_PLAN_KEY % (len(plans) + 1), [],
+                     speed_plan_brief(fresh, sprint_plan(root, sprint), read_state(root)),
+                     cites=[verdict_cite(item) for item in fresh])
+    by_id = {item["id"]: item for item in items}
+    ready = []
+    for key, chain in sorted(plans.items(), key=lambda entry: task_order(entry[1][0])):
+        last = chain[-1]
+        if last.get("state") != "closed":
+            continue
+        if closed_short(last):
+            refiled_once(filings, holders, chain, "speed plan", unfinished)
+            continue
+        answer = [item for item in changes if item.get("task") == last["id"]]
+        if not answer or any(item["state"] == "open" for item in answer):
+            merged_speed_plan(root, sprint, run, key, last, answer,
+                              [by_id[vid] for vid in cited_verdicts(last) if vid in by_id])
+        if all(text_field(item, "action") == "nothing" for item in answer):
+            continue
+        review_key = PLAN_REVIEW_KEY % key.split(":")[-1]
+        rchain = reviews.get(review_key)
+        if not rchain:
+            if PLAN_REVIEW not in prompts:
+                raise unregistered(sprint, run, PLAN_REVIEW, "write")
+            planned_file(filings, holders, PLAN_REVIEW, review_key, [], speed_review_brief(last), cites=[last["id"]])
+            continue
+        reviewed = rchain[-1]
+        if reviewed.get("state") != "closed":
+            continue
+        if closed_short(reviewed):
+            refiled_once(filings, holders, rchain, "plan review", unfinished)
+            continue
+        chain_ids = {task["id"] for task in chain}
+        named = [item for item in findings if item["state"] == "open" and text_field(item, "refile") in chain_ids]
+        revised = any(task_order(task) > task_order(reviewed) for task in chain)
+        if named and not revised:
+            planned_refile(filings, holders, last, revision_brief(last, named))
+            continue
+        for item in named:
+            tasks_run(root, run, "item", "set", item["id"], "--state", "resolved")
+        ready.append(answer)
+    return ready
+
+
+def speed_change_text(change):
+    return "The speed planner's change, speed=%s: %s" % (",".join(list_field(change, "verdicts")),
+                                                         change.get("body") or "-")
+
+
+def unrecorded_lines(s):
+    return ["%s: not recorded; read the test to learn it." % name.capitalize() for name in UNRECORDED_TEXT
+            if not s.get(name)]
+
+
+def speed_write_line(plan, s, change, support, scopes):
+    return " ".join([planned_scenario_brief(plan, s, support, scopes)] + unrecorded_lines(s)
+                    + [speed_change_text(change)])
+
+
+# @decision: speed-verdicts-planned-as-one-pass
+# @decision: setup-groups-share-one-setup
+def group_write_brief(plan, group, target, by_id, state, support, scopes):
+    lines = ["setup group %s: the speed planner changed it. Its setup and teardown are in %s%s; its tests: %s. Write "
+             "its setup file to the change, rewrite each test below the change names, and read, run, and record "
+             "every test of the group." % (group["id"], group["file"],
+                                           ", with test support %s" % ", ".join(group[TEST_SUPPORT_FIELD])
+                                           if group[TEST_SUPPORT_FIELD] else "", ", ".join(group["tests"]))]
+    lines += [speed_change_text(change) for change in target["changes"]]
+    for sid in group["tests"]:
+        s = by_id.get(sid) or carried_scenario(state, sid)
+        if sid in target["rewrites"]:
+            lines.append("- %s" % speed_write_line(plan, s, target["rewrites"][sid], support, scopes))
+            continue
+        lines.append("- %s Its test file stays as it stands: read it, run it, and record it."
+                     % planned_scenario_brief(plan, s, support, scopes))
+    return "\n".join(lines)
+
+
+# @decision: speed-verdicts-planned-as-one-pass
+# @decision: setup-groups-share-one-setup
+def planned_speed_writes(plan, recorded, ready, tasks, existing, filings, holders, after, support, scopes):
+    by_id = {s["id"]: s for s in plan["scenarios"]}
+    state = {s["id"]: s for s in recorded["scenarios"]}
+    groups = recorded_setup_groups(recorded, plan)
+    filed = {cite for task in tasks if task.get("role") == "test" for cite in task.get("cites") or []}
+    taken = {key for role, key in existing if role == "test"} | {f["key"] for f in filings if f["role"] == "test"}
+    for answer in ready:
+        changed = {text_field(change, "id") for change in answer if text_field(change, "action") == "group"}
+        targets, singles = {}, {}
+        for change in answer:
+            action = text_field(change, "action")
+            if action == "group":
+                targets.setdefault(text_field(change, "id"), {"changes": [], "rewrites": {}})["changes"].append(change)
+                continue
+            sid = text_field(change, "scenario")
+            gid = (by_id.get(sid) or {}).get(SETUP_GROUP)
+            if action in ("rewrite", "keep") and gid in changed:
+                target = targets.setdefault(gid, {"changes": [], "rewrites": {}})
+                if action == "rewrite":
+                    target["rewrites"][sid] = change
+                else:
+                    target["changes"].append(change)
+            elif action == "rewrite":
+                singles[sid] = change
+        for gid, target in sorted(targets.items()):
+            cites = sorted({SPEED_VERDICT_CITE + vid for change in target["changes"] + list(target["rewrites"].values())
+                            for vid in list_field(change, "verdicts")})
+            if filed & set(cites):
+                continue
+            group = groups[gid]
+            files = sorted({group["file"]} | {path for sid in target["rewrites"]
+                                              for path in scenario_test_paths(by_id[sid], state.get(sid))})
+            planned_file(filings, holders, "test", numbered_key(SPEED_GROUP_KEY % gid, taken), files,
+                         group_write_brief(plan, group, target, by_id, state, support, scopes), after,
+                         list(group["tests"]) + cites)
+        for sid, change in sorted(singles.items()):
+            cites = [SPEED_VERDICT_CITE + vid for vid in list_field(change, "verdicts")]
+            if filed & set(cites):
+                continue
+            s = by_id[sid]
+            files = sorted(scenario_test_paths(s, state.get(sid)) | set(test_support_of(s)))
+            planned_file(filings, holders, "test", numbered_key(SPEED_TEST_KEY % sid, taken), files,
+                         speed_write_line(plan, s, change, support, scopes), after, [sid] + cites)
 
 
 def unregistered(sprint, run, role, stage):
@@ -6778,6 +7435,7 @@ def stage_preflight(root, sprint, run, plan, tasks, prompts, after):
 
 # @decision: test-support-written-before-tests
 # @decision: test-tasks-take-a-story-at-a-time
+# @decision: speed-verdicts-planned-as-one-pass
 def stage_write(root, sprint, run, plan, existing, tasks, after):
     prompts = registered_prompts(root, run)
     if TEST_SUPPORT not in prompts:
@@ -6790,13 +7448,16 @@ def stage_write(root, sprint, run, plan, existing, tasks, after):
     planned = run == sibling(sprint, "-run.jsonl")
     preflight = stage_preflight(root, sprint, run, plan, tasks, prompts, after) if planned else None
     if preflight is not None:
-        return preflight
+        return preflight, []
     items = run_items(root, run, TEST_SUPPORT_POOL)
     refusals = write_refusals(run, tasks, items)
     if refusals:
         raise refused_write(refusals)
     holders = holders_of(tasks, [role for role in HOLDING_ROLES if role != "sweep"])
-    filings = []
+    filings, unfinished = [], []
+    ready = speed_passes(root, sprint, run, tasks, prompts, filings, holders, unfinished)
+    plan = sprint_plan(root, sprint)
+    speeded = {s["id"] for s in plan["scenarios"] if s.get(SPEED_FIELD)}
     testing = testing_config(root, sprint)
     pending = blocked_on_test_support(tasks, items)
     reopened = {item["id"] for task, mine in pending if not closed_blocked(task) for item in mine}
@@ -6804,17 +7465,18 @@ def stage_write(root, sprint, run, plan, existing, tasks, after):
     recorded = read_state(root)
     support = support_lock_map(recorded, locks_items(root, record_runs(root, sprint)))
     scopes = lock_scopes(recorded[LOCK_LIST])
-    latest_test_support, briefed = stage_test_support(plan if planned else dict(plan, scenarios=[]), filed, tasks,
-                                                      items, holders, filings, testing, reopened, support, scopes,
-                                                      recorded_setup_groups(recorded, plan))
+    latest_test_support, briefed = stage_test_support(plan if planned else dict(plan, scenarios=[], support=[]),
+                                                      filed | speeded, tasks, items, holders, filings, testing,
+                                                      reopened, support, scopes, recorded_setup_groups(recorded, plan))
     pass_test_support = {filing["task"] for filing in filings if filing["role"] == TEST_SUPPORT}
     live = live_tests(root, sprint)
     state = {s["id"]: s for s in recorded["scenarios"]}
     by_id = {s["id"]: s for s in plan["scenarios"]}
+    ported = ported_retires(plan, state)
     numbers = test_numbers(tasks)
     groups = {}
     for s in plan["scenarios"] if planned else []:
-        if s["action"] not in WRITTEN or s["id"] in filed:
+        if s["action"] not in WRITTEN or s["id"] in filed or s["id"] in ported or s["id"] in speeded:
             continue
         test = s.get("test") or (state.get(s["id"]) or {}).get("test") or {}
         old = (state.get(s["id"]) or {}).get("test") or {}
@@ -6847,6 +7509,7 @@ def stage_write(root, sprint, run, plan, existing, tasks, after):
             % ", ".join(file_tests) if file_tests else "")
         files = sorted({path} | {e["check"] for e in entries if e["sort"] == "port"})
         planned_file(filings, holders, "legacy", key, files, brief)
+    planned_speed_writes(plan, recorded, ready, tasks, existing, filings, holders, pass_test_support, support, scopes)
     records = recorded_tests(root, run)
     refiled_tests(plan, records, tasks, holders, filings, state, pass_test_support, numbers, testing["chunk"],
                   support, scopes)
@@ -6867,7 +7530,7 @@ def stage_write(root, sprint, run, plan, existing, tasks, after):
     refusals = after_refusals(filings, tasks) + loop_refusals(filings, tasks)
     if refusals:
         raise refused_write(refusals)
-    return filed_tasks(root, run, waits_first(filings))
+    return filed_tasks(root, run, waits_first(filings)), unfinished
 
 
 # @decision: stopped-run-resumes
@@ -7015,8 +7678,24 @@ def test_verify_line(item, s, old, ran, live, group, stacks, scopes):
 
 # @decision: test-tasks-take-a-story-at-a-time
 # @decision: speed-read-at-three-points
-def test_verify_brief(entries, stacks, scopes):
-    return "\n".join(test_verify_line(*entry, stacks, scopes) for entry in entries)
+def test_verify_brief(entries, stacks, scopes, group=None):
+    lines = [test_verify_line(*entry, stacks, scopes) for entry in entries]
+    if group is None:
+        return "\n".join(lines)
+    return "\n".join(["setup group %s: the group task changed it whole. Read its setup and teardown in %s, and every one "
+                      "of its tests, %s, whole, and judge the group together before you judge each item: the group's "
+                      "setup seconds cost every test of the group." % (group["id"], group["file"],
+                                                                       ", ".join(group["tests"]))] + lines)
+
+
+# @decision: speed-verdicts-planned-as-one-pass
+def group_task_group(task, plan, recorded, live):
+    key = (task or {}).get("key") or ""
+    if not key.startswith(SPEED_GROUP_KEY % ""):
+        return None
+    gid = key[len(SPEED_GROUP_KEY % ""):].split(":")[0]
+    group = live_setup_group(live, gid) if any(entry[SETUP_GROUP] == gid for entry in live.values()) else None
+    return group or recorded_setup_groups(recorded, plan).get(gid)
 
 
 # @decision: stopped-run-resumes
@@ -7030,11 +7709,7 @@ def verify_briefed(tasks):
 
 
 def verify_key(recorder, existing):
-    key, n = VERIFY_KEY % recorder, 1
-    while ("verify", key) in existing:
-        n += 1
-        key = "%s:%d" % (VERIFY_KEY % recorder, n)
-    return key
+    return numbered_key(VERIFY_KEY % recorder, {key for role, key in existing if role == "verify"})
 
 
 # @decision: one-verifier-bar-for-every-certification-fix
@@ -7056,6 +7731,7 @@ def stage_verify(root, sprint, run, plan, existing, tasks):
         if awaits_verifier(item) and item["id"] not in briefed:
             awaiting.setdefault(item.get("task") or item["id"], []).append(item)
     live = live_tests(root, sprint) if awaiting else {}
+    by_task = {task["id"]: task for task in tasks}
     for recorder, items in awaiting.items():
         key = verify_key(recorder, existing)
         entries = []
@@ -7064,7 +7740,8 @@ def stage_verify(root, sprint, run, plan, existing, tasks):
             mine = live.get(sid)
             entries.append((item, by_id.get(sid) or {}, state.get(sid) or {}, own_run(rounds, item, tasks, ledger),
                             mine, live_setup_group(live, mine[SETUP_GROUP]) if mine else None))
-        filed.append(file_task(root, run, "verify", key, [], test_verify_brief(entries, stacks, scopes),
+        group = group_task_group(by_task.get(recorder), plan, recorded, live)
+        filed.append(file_task(root, run, "verify", key, [], test_verify_brief(entries, stacks, scopes, group),
                                prompt=prompt))
     pools = {pool: run_items(root, run, pool) for pool in ("fixes", "promises")}
     chained = {VERIFY_KEY % item["id"] for items in pools.values() for item in items}
@@ -7145,24 +7822,59 @@ def speed_settled(items, records, fixed, verified, state, sid, blob, support, me
 
 # @decision: speed-acceptance-outlives-support-changes
 # @decision: setup-groups-share-one-setup
-def group_settled(items, written, state, gid, blob, path):
+def group_settled(items, writes, state, gid, blob, path):
     latest = latest_verdict(items, SETUP_GROUP, gid, GROUP_VERDICTS)
     if latest is None:
         carried = state[GROUP_ACCEPTANCES].get(gid)
         return carried is not None and carried.get("blob") == blob
     if latest["state"] == "accepted":
         return text_field(latest, "digest") == blob
-    return support_written(written, latest, path)
+    return support_written(writes, latest, path, gid)
 
 
-def test_support_tasks(root, runs):
-    return [task for run in runs for task in run_tasks(root, run) if task.get("role") == TEST_SUPPORT]
+# @decision: speed-verdicts-planned-as-one-pass
+def speed_writes(root, runs):
+    tasks = [dict(task, **{LEDGER_POSITION: position}) for position, run in enumerate(runs)
+             for task in run_tasks(root, run) if task.get("role") in (TEST_SUPPORT, "test", SPEED_PLAN)]
+    return {"tasks": tasks, "changes": ledger_items(root, runs, SPEED_CHANGES)}
 
 
-def support_written(written, verdict, path):
-    return any(task.get("state") == "closed" and task.get("outcome") == "done"
+def same_run(one, other):
+    return one.get(LEDGER_POSITION, 0) == other.get(LEDGER_POSITION, 0)
+
+
+def done_after(task, verdict):
+    return closed_done(task) and (task.get("closed") or "").rstrip("Z") > created_at(verdict)
+
+
+# @decision: speed-verdicts-planned-as-one-pass
+def answered_unwritten(writes, verdict):
+    plans = [task for task in writes["tasks"] if task.get("role") == SPEED_PLAN and same_run(task, verdict)
+             and verdict["id"] in cited_verdicts(task)]
+    latest = max(plans, key=task_order) if plans else None
+    if latest is None or not closed_done(latest):
+        return False
+    answers = [item for item in writes["changes"] if same_run(item, verdict) and item.get("task") == latest["id"]
+               and verdict["id"] in list_field(item, "verdicts")]
+    return bool(answers) and all(text_field(item, "action") in UNWRITTEN_ANSWERS for item in answers)
+
+
+# @decision: speed-verdicts-planned-as-one-pass
+def group_written(writes, verdict, gid):
+    key = SPEED_GROUP_KEY % gid
+    return any(task.get("role") == "test" and same_run(task, verdict) and done_after(task, verdict)
+               and ((task.get("key") or "") == key or (task.get("key") or "").startswith(key + ":")
+                    or verdict["id"] in cited_verdicts(task)) for task in writes["tasks"])
+
+
+# @decision: speed-verdicts-planned-as-one-pass
+# @decision: failed-speed-rewrite-returns-to-its-last-passing-version
+def support_written(writes, verdict, path, gid):
+    if planned_verdict(verdict):
+        return group_written(writes, verdict, gid) or answered_unwritten(writes, verdict)
+    return any(task.get("role") == TEST_SUPPORT and done_after(task, verdict)
                and os.path.normpath(path) in {os.path.normpath(rel) for rel in task.get("files") or []}
-               and (task.get("closed") or "").rstrip("Z") > created_at(verdict) for task in written)
+               for task in writes["tasks"])
 
 
 def recorded_group_files(live):
@@ -7171,12 +7883,23 @@ def recorded_group_files(live):
 
 
 # @decision: speed-acceptance-outlives-support-changes
-def unwritten_groups(items, written, live):
+def unwritten_groups(items, writes, live):
     found = []
     for gid, path in sorted(recorded_group_files(live).items()):
         verdict = latest_verdict(items, SETUP_GROUP, gid, GROUP_VERDICTS)
-        if verdict is not None and verdict["state"] == "sent-back" and not support_written(written, verdict, path):
+        if verdict is not None and verdict["state"] == "sent-back" and not support_written(writes, verdict, path, gid):
             found.append((gid, path, verdict))
+    return found
+
+
+# @decision: speed-verdicts-planned-as-one-pass
+def unplanned_tests(items, records, writes):
+    found = []
+    for sid in sorted({text_field(item, "scenario") for item in items if text_field(item, "scenario")}):
+        verdict = latest_verdict(items, "scenario", sid, SPEED_VERDICTS)
+        if verdict is not None and verdict["state"] == "sent-back" and planned_verdict(verdict) \
+                and not rewrite_accepted(records, sid, verdict) and not answered_unwritten(writes, verdict):
+            found.append(sid)
     return found
 
 
@@ -7246,7 +7969,7 @@ def speed_rows(root, sprint, source, testing, run):
     runs = speed_runs(root, sprint, run)
     items, records = ledger_items(root, runs, "speed"), latest_tests(ledger_items(root, runs, "tests"))
     fixed, verified = ledger_fixes(root, runs), defect_tests(ledger_defects(root, sprint), VERIFIED)
-    written = test_support_tasks(root, runs)
+    writes = speed_writes(root, runs)
     ranking = speed_ranking(root, counted, state, layout, bound)
     setups = {row[SETUP_GROUP]: row["median"] for row in ranking if SETUP_GROUP in row}
     for rank, row in enumerate(ranking, 1):
@@ -7256,7 +7979,7 @@ def speed_rows(root, sprint, source, testing, run):
             group = layout[SETUP_GROUPS][row[SETUP_GROUP]]
             if group["recorded"]:
                 yield dict(shown, file=group["file"], tests=sorted(group["tests"]), group_locks=group["locks"],
-                           stack=group["stack"], settled=group_settled(items, written, state, row[SETUP_GROUP],
+                           stack=group["stack"], settled=group_settled(items, writes, state, row[SETUP_GROUP],
                                                                        row["blob"], group["file"]))
             continue
         entry = live[row["scenario"]]
@@ -7272,13 +7995,22 @@ def speed_rows(root, sprint, source, testing, run):
 # @decision: speed-read-at-three-points
 def speed_candidates(root, sprint, source, run):
     testing = testing_config(root, sprint)
-    picked = []
+    breached = set()
+    if source != STATE_SOURCE:
+        entry = next((entry for entry in results_rounds(root, sprint) if entry["round"] == source), None)
+        breached = breached_tests(root, sprint, entry) if entry is not None else set()
+    picked, left_out, read = [], set(), 0
     for row in speed_rows(root, sprint, source, testing, run):
         if len(picked) == testing["slowest"]:
             break
+        named = breached.intersection(row["tests"] if SETUP_GROUP in row else (row["scenario"],))
+        if named:
+            left_out |= named
+            continue
+        read += 1
         if not row.pop("settled"):
             picked.append(row)
-    return picked
+    return {"picked": picked, "left_out": sorted(left_out), "every_left_out": bool(left_out) and not read}
 
 
 def scoped_locks_text(locks):
@@ -7338,9 +8070,8 @@ def carried_back_lines(carried, blob):
 def group_speed_brief(row, backs, carried):
     held = ("Its group locks, held from its setup to its teardown: %s." % scoped_locks_text(row["group_locks"])
             if row["group_locks"] else "It holds no group lock.")
-    lines = ["setup group %s: its setup and teardown in %s, shared by the tests %s. %s Its first test, %s, is the "
-             "scenario a test support item for it names." % (row[SETUP_GROUP], row["file"], ", ".join(row["tests"]),
-                                                             held, row["tests"][0]),
+    lines = ["setup group %s: its setup and teardown in %s, shared by the tests %s. %s"
+             % (row[SETUP_GROUP], row["file"], ", ".join(row["tests"]), held),
              "%s Its median setup and teardown seconds are %ss over %d passing whole-suite runs of %s as it stands; it "
              "costs %ss, how much the lower bound on wall time under those stacks and locks drops when its setup and "
              "teardown seconds drop to zero. Blob of %s: %s." % (ranking_text(row), row["median"], row["rounds"],
@@ -7352,13 +8083,17 @@ def group_speed_brief(row, backs, carried):
 # @decision: speed-read-at-three-points
 def speed_refusal(root, sprint, run, source, live):
     if source == STATE_SOURCE:
-        waiting = sorted(sid for sid, item in recorded_tests(root, run).items()
-                         if item["state"] == "sent-back" or awaits_verifier(item))
-        held = [gid for gid, _, _ in unwritten_groups(run_items(root, run, "speed"), test_support_tasks(root, [run]),
-                                                      live)]
+        records = recorded_tests(root, run)
+        items, writes = run_items(root, run, "speed"), speed_writes(root, [run])
+        waiting = sorted(sid for sid, item in records.items() if item["state"] == "sent-back" or awaits_verifier(item))
+        unplanned = [sid for sid in unplanned_tests(items, records, writes) if sid not in waiting]
+        held = [gid for gid, _, _ in unwritten_groups(items, writes, live)]
         parts = (["the tests of %s stand sent back or await their verifier" % ", ".join(waiting)] if waiting else [])
-        parts += (["the setup groups %s stand sent back, and no test support task on their setup files closed done "
-                   "since" % ", ".join(held)] if held else [])
+        parts += (["the speed verdicts that sent the tests of %s back await the speed planner's answer or an accepted "
+                   "rewrite" % ", ".join(unplanned)] if unplanned else [])
+        parts += (["the setup groups %s stand sent back, and neither the speed planner answered with a change that "
+                   "writes nothing nor did the task that writes the group's change close done since"
+                   % ", ".join(held)] if held else [])
         if parts:
             return ("%s: run --stage write and --stage verify until neither files a task, then --stage speed --from "
                     "state" % "; and ".join(parts))
@@ -7373,10 +8108,8 @@ def speed_refusal(root, sprint, run, source, live):
         return ("round %d lists no failure: the speed step follows a failed whole-suite round, so a passing round "
                 "files no speed task; in the build stages, read the ranking %s carries with --from state"
                 % (source, STATE))
-    if all(suite_fault(failure) for failure in found):
-        return ("round %d lists only suite faults, %s: a lock breach, a setup group breach, or a failed setup is a fault of the suite "
-                "command or testing.setup, which no speed rewrite fixes, so the round files no speed task"
-                % (source, ", ".join(failure["scenario"] for failure in found)))
+    if any(setup_failed(failure) for failure in found):
+        return "round %d failed its setup, which no speed rewrite fixes, so the round files no speed task" % source
     return None
 
 
@@ -7426,7 +8159,11 @@ def stage_speed(root, sprint, run, plan, tasks, source):
         if task.get("role") == "speed":
             by_key.setdefault(task.get("key"), []).append(task)
     filed = []
-    for row in speed_candidates(root, sprint, source, run):
+    candidates = speed_candidates(root, sprint, source, run)
+    if candidates["every_left_out"]:
+        print("round %d: a lock breach or a setup group breach names every ranked test it reached, %s, so the round "
+              "files no speed task" % (source, ", ".join(candidates["left_out"])), file=sys.stderr, flush=True)
+    for row in candidates["picked"]:
         name, value, states, key, subject = speed_subject(row)
         if awaits_rewrite(merged, name, value, states):
             continue
@@ -7455,7 +8192,7 @@ def stage_speed(root, sprint, run, plan, tasks, source):
             last.get("result") or "-")
         out = tasks_run(root, run, "refile", last["id"], "--brief", brief).strip()
         filed.append({"role": "speed", "key": key, "task": out.split()[-1] if out else None, "refile_of": last["id"]})
-    return filed
+    return filed, candidates["left_out"]
 
 
 # @decision: locks-named-from-a-project-list
@@ -7484,13 +8221,17 @@ def cmd_tasks(args, root):
     tasks = run_tasks(root, run)
     existing = {(task.get("role"), task.get("key")) for task in tasks}
     if args.stage == "write":
-        filed = stage_write(root, sprint, run, plan, existing, tasks, args.after)
+        filed, unfinished = stage_write(root, sprint, run, plan, existing, tasks, args.after)
+        print(json.dumps({"stage": args.stage, "filed": filed, "unfinished": unfinished}, indent=2))
+        return 0
     elif args.stage == "sweep":
         filed = stage_sweep(root, sprint, run, existing, tasks)
     elif args.stage == "verify":
         filed = stage_verify(root, sprint, run, plan, existing, tasks)
     else:
-        filed = stage_speed(root, sprint, run, plan, tasks, STATE_SOURCE if args.from_state else args.round)
+        filed, left_out = stage_speed(root, sprint, run, plan, tasks, STATE_SOURCE if args.from_state else args.round)
+        print(json.dumps({"stage": args.stage, "filed": filed, "left_out": left_out}, indent=2))
+        return 0
     print(json.dumps({"stage": args.stage, "filed": filed}, indent=2))
     return 0
 
@@ -7624,7 +8365,7 @@ def cmd_diff(args, root):
 
 
 def stamped_test(kept, entry):
-    for name in ("silence", SETUP_GROUP) + STAMPED_TEXT:
+    for name in ("silence", SETUP_GROUP) + PLAN_TEXT:
         kept.pop(name, None)
     kept.update(test=entry["test"], test_support=sorted(entry[TEST_SUPPORT_FIELD]),
                 locks=[dict(lock) for lock in entry["locks"]])
@@ -7632,7 +8373,7 @@ def stamped_test(kept, entry):
         kept["silence"] = entry["silence"]
     if entry[SETUP_GROUP]:
         kept[SETUP_GROUP] = entry[SETUP_GROUP]
-    kept.update({name: entry["plan_text"][name] for name in STAMPED_TEXT if entry["plan_text"].get(name)})
+    kept.update({name: entry["plan_text"][name] for name in PLAN_TEXT if entry["plan_text"].get(name)})
     return kept
 
 
@@ -7644,18 +8385,19 @@ def found_locks(carried, locks):
 
 
 def gap_scenario(kept):
-    for name in ("test", TEST_SUPPORT_FIELD, "locks", "silence", SETUP_GROUP) + STAMPED_TEXT:
+    for name in ("test", TEST_SUPPORT_FIELD, "locks", "silence", SETUP_GROUP) + PLAN_TEXT:
         kept.pop(name, None)
     return dict(kept, gap=True)
 
 
 # @decision: scenario-list-written-at-the-archive-step
 # @decision: setup-groups-share-one-setup
-def stamped_scenario(root, s, old, entry, record):
+# @decision: refactor-reason-plans-stories-whole
+def stamped_scenario(root, s, old, entry, record, ported):
     kept = {"id": s["id"], "source": s.get("source"), "text": s["text"]}
-    kept.update({name: s[name] for name in ("part", "class", "harm") + STAMPED_TEXT if s.get(name)})
+    kept.update({name: s[name] for name in ("part", "class", "harm") + PLAN_TEXT if s.get(name)})
     if s["action"] == "retire":
-        made = bool(field(record or {}, "retired")) or not (s.get("test") or (old or {}).get("test"))
+        made = bool(field(record or {}, "retired")) or ported or not (s.get("test") or (old or {}).get("test"))
         if not made:
             return old, False
         return (gap_scenario(kept), True) if s.get("gap") is True else (None, True)
@@ -7775,7 +8517,10 @@ def stamped_list(args, root, sprint):
     plan = sprint_plan(root, sprint)
     live = live_tests(root, sprint)
     old = {s["id"]: s for s in recorded["scenarios"]}
-    inferred = stamped_rules(plan, ported_items(root, run), sprint, recorded["inferred"])
+    port_items = ported_items(root, run)
+    inferred = stamped_rules(plan, port_items, sprint, recorded["inferred"])
+    port_made = {text_field(item, "test") for item in port_items}
+    covered = ported_retires(plan, old)
     records = recorded_tests(root, *record_runs(root, sprint))
     waiting = waiting_issues(root, sprint, plan)
     rounds = results_rounds(root, sprint)
@@ -7784,7 +8529,8 @@ def stamped_list(args, root, sprint):
     unsettled = set()
     by_id = {}
     for s in plan["scenarios"]:
-        kept, settled = stamped_scenario(root, s, old.get(s["id"]), live.get(s["id"]), records.get(s["id"]))
+        kept, settled = stamped_scenario(root, s, old.get(s["id"]), live.get(s["id"]), records.get(s["id"]),
+                                         s["id"] in covered and locator(covered[s["id"]]) in port_made)
         story = STORY_SOURCE.match(s.get("source") or "")
         if not settled and story and story.group(1) in planned:
             unsettled.add(story.group(1))
@@ -8099,6 +8845,10 @@ def build_parser():
     groups.add_argument("--new", nargs="+")
     groups.add_argument("--widen", nargs="*")
     groups.add_argument("--parts", nargs="+")
+    groups.add_argument("--refactor-ops", dest="refactor_ops", action="store_true")
+    groups.add_argument("--refactor", nargs="+")
+    groups.add_argument("--refactor-parts", dest="refactor_parts", nargs="+")
+    groups.add_argument("--support", nargs="+")
     groups.add_argument("--frozen", action="store_true")
     groups.add_argument("--json", action="store_true")
     groups.set_defaults(handler=cmd_groups)
@@ -8237,6 +8987,17 @@ def main(argv):
     if args.verb == "groups" and args.frozen and (args.take or args.new or args.widen is not None):
         raise SystemExit("tests: --frozen plans only the rewrites and retirements each changed story needs; it takes "
                          "no --take, --new, or --widen")
+    if args.verb == "groups" and not args.refactor_ops and (args.refactor or args.refactor_parts or args.support):
+        raise SystemExit("tests: --refactor, --refactor-parts, and --support set a refactor-ops run's scope; give "
+                         "them with --refactor-ops")
+    if args.verb == "groups" and args.refactor_ops and (args.replan or args.take or args.new or args.widen is not None
+                                                        or args.parts):
+        raise SystemExit("tests: --refactor-ops re-plans the recorded scenarios of the stories and parts it names and "
+                         "plans no new outcome; it takes no --replan, --take, --new, --widen, or --parts: name its "
+                         "stories with --refactor and its runtime parts with --refactor-parts")
+    if args.verb == "groups" and args.refactor_ops and args.frozen and (args.refactor or args.refactor_parts):
+        raise SystemExit("tests: under --frozen a refactor-ops run rewrites no test file, so it takes no --refactor "
+                         "or --refactor-parts; name only its test support changes with --support")
     if args.verb == "rules" and args.json and args.rules_verb == "take":
         raise SystemExit("tests: --json goes with the listing; rules take prints one line")
     if args.verb == "locks" and args.json and args.locks_verb:

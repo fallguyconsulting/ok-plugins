@@ -14,7 +14,10 @@ return block in its completion report shows, and a documentation
 sprint once the closed-record ledger lists its close. A stopped run
 keeps its base file and is still mid-run. While a run is mid-run,
 true-up writes nothing, names each such sprint, and tells the owner
-to true up once the run is done. When to true up is otherwise the
+to true up once the run is done. True-up reads the closed-record
+ledger before every mode that writes. Where the ledger holds a line
+true-up cannot read, every such mode refuses, writes nothing, and
+names the line, so the owner can repair it. When to true up is otherwise the
 owner's choice, and a sprint that is done but not yet archived is
 brought current like any other.
 
@@ -55,7 +58,12 @@ unarchived (see also: earlier-release-windows-closed-without-a-verdict). A test 
 open has no executor in the carried release. Archiving it as it
 stands keeps its record whole, the intake issue puts the unfinished
 run in front of the owner, and the untested and stale offers bring its
-unwritten work back through the sprints the owner already runs.
+unwritten work back through the sprints the owner already runs. The
+suite writes the closed-record ledger itself, so a line true-up cannot
+read is a fault it stops on rather than runs past: one refusal rule,
+checked before any write, holds every mode to one promise, that
+true-up never acts over a ledger it cannot read, and the refusal
+names the line to repair.
 
 ## Alternatives
 
@@ -73,6 +81,9 @@ unwritten work back through the sprints the owner already runs.
 - Refuse until the archive step moves the base file: a sprint that is
   done waits on its archive for a true-up, and true-up can no longer
   close the window of a sprint an earlier release certified.
+- Read the ledger only where a documentation sprint's base file
+  stands, and refuse only then: a bad line surfaces later, at
+  whichever step next reads the ledger, such as the archive step.
 - Run an open test sprint to its end under the retired boilerplate:
   the carried release keeps tools and prompts alive for one record.
 - Convert an open test sprint into a sprint: its plan was approved

@@ -106,5 +106,5 @@ suite run's five checks hold<; each check or half you skipped, and
 why>" --staged <file> ...`, or `--outcome blocked
 --result "<the check that failed, and what it showed>"`. Where the
 scenario list records no test, the result names those skips in one
-line beside the counts: `stack check and readiness halves skipped:
-the scenario list records no test`.
+line beside the counts: `stack check, readiness halves, and setup
+group check skipped: the scenario list records no test`.

@@ -27,12 +27,14 @@ Task prompt (profile ok-opus):
   version its test stamp names, or where it has recorded scenarios and
   no stamp; `untested`, where it has no recorded scenario and no
   recorded answer that leaves it unguarded; `new`, where a `New
-  story:` delta of the sprint adds it, so no file holds it yet; and
+  story:` delta of the sprint adds it, so no file holds it yet;
   `widen`, where the owner reopened the story for the outcomes an
-  earlier plan's calls left out. Plan each story your brief names
-  whole, save one whose every reason is `widen`, which you widen
-  alone. Every story your brief does not name keeps its recorded
-  scenarios.
+  earlier plan's calls left out; and `refactor`, where a
+  `/refactor-ops` run names the story, so you plan its recorded
+  scenarios whole against the testing guidance as it stands. Plan
+  each story your brief names whole, save one whose every reason is
+  `widen`, which you widen alone. Every story your brief does not
+  name keeps its recorded scenarios.
 
   Your brief marks the group `frozen` where `testing.enabled` is
   `frozen`. A `frozen` group gets no `new` scenario: `tests plan
@@ -141,6 +143,49 @@ Task prompt (profile ok-opus):
   only `new` and `gap` items and its `stories` item: each recorded
   scenario you name nowhere stands as recorded. Where the story has
   other reasons too, sort it whole and widen it in the same pass.
+
+  For a story your brief marks `refactor`, the story's outcomes stand
+  as recorded, and the run plans no new outcome: you change only the
+  form of its tests. Read each recorded test, its test support, and
+  its setup group beside the testing guidance:
+  `.ok-planner/docs/testing.md` and the rules this prompt carries.
+  Record one item for every recorded scenario of the story, by this
+  table in place of the one above:
+
+  | What you find | Action |
+  |---|---|
+  | The test stands in the form the guidance asks. | `keep` |
+  | The test repeats a setup that a setup group could share safely. | `rewrite` with `setup_group=<the group>`, since the test takes its setup from the group, with a call |
+  | The guidance asks for another form, such as setup the test repeats or a wait on elapsed time. | `rewrite` to that form, with a call |
+  | The guidance no longer counts the test as a scenario, such as a test that checks the code's shape. | `retire`, with a call and a `legacy` item that ports its check |
+
+  A `rewrite` keeps the outcome the scenario checks: its body states
+  the recorded outcome. Record no `new` scenario, no `gap`, and no
+  `retire` with `gap` true. For a story whose every reason is
+  `refactor`, `tests plan` refuses each of them, and a recorded
+  scenario you name nowhere. Where you find an outcome no scenario
+  checks, or a way no code supports, record a call of kind `untested`
+  that names it, so a later sprint finds it. Each `rewrite` and
+  `retire` call has kind `mechanics` and names the guidance that asks
+  for the change.
+
+  A retire's port records the check the test enforced, as a legacy
+  sort does: `tasks item add --pool legacy --key <test file> --field
+  story=<slug> --field path=<test file> [--field name=<the test's
+  name, where testing.named is true>] --field sort=port --field
+  scenario=<id>
+  --field rule=<kind:slug, the rules file, or inferred> [--field
+  inferred="<the rule you infer, one sentence>", with rule=inferred]
+  --field check=<the check's path, outside every test path> --body
+  "<what the test checks, in one line>" --task <task>`. Its `story`
+  field ties the port to the story, so a later re-plan of the story
+  replaces it with the story's other items. The check is
+  a program that takes the changed files' paths as arguments, exits
+  nonzero on a breach, and starts no test runner. `tests plan`
+  accepts the port on the retired scenario's test file outside the
+  legacy folders the owner took, and the write stage files a legacy
+  task, which writes the check and deletes the test, and no test task
+  for the retire.
 
   Name a new scenario `<story slug>--<a short slug for the outcome>`,
   with the slug step 1 gives. An id is lower-case letters, digits, and

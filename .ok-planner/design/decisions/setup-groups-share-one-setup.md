@@ -23,9 +23,13 @@ the group.
 The test plan names each planned test's setup group, and puts in one
 group the planned tests that start from one state their outcomes do
 not change. A re-plan carries the setup group the scenario list
-records for each scenario. A group's setup and teardown are test
-support (see also: test-support-written-before-tests). A test in a
-setup group relies on no earlier test of the group: it reads what the
+records for each scenario, save that a `refactor` re-plan may regroup
+a story's recorded tests (see also:
+refactor-reason-plans-stories-whole), and a speed planner may form a
+group, move a test between groups, or split a group (see also:
+speed-verdicts-planned-as-one-pass). A group's setup and teardown are
+test support (see also: test-support-written-before-tests). A test in
+a setup group relies on no earlier test of the group: it reads what the
 group's setup built, and changes only what it creates itself, such as
 its own records inside that state, and no later test reads what it
 changed. A test that must change what the group's setup built takes a

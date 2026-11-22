@@ -116,7 +116,11 @@ improvising:
   diagnose printed under that id, on the owner's go-ahead),
   `back-out <plan id>` (on the owner's abort of the second plan, it
   restores each answer whose write made that plan destructive), `show
-  <path>` (the read-only diff of one rewrite the plan lists),
+  <path>` (the read-only diff of one rewrite the plan lists, or of a
+  vendored file that differs from its carried rendering), `owe <area>
+  --reason <text>` and `owe --drop <area>` (the write and the
+  overrule of one area of the refactor-ops record, on the agent's
+  call that a guidance change makes a `/refactor-ops` run owed),
   `resolve <id> [--from <draft>]` (one answered input question,
   below), `amend <config path> --from <draft>` (the consented
   transcription of a check draft over `.ok-planner/config.json` or
@@ -508,7 +512,7 @@ whatever project it is run in.
   `plumbline-cheatsheet.md`, `plumbline-coding.md`, and the import file
   `ok-concepts.md`; vendored skills (`converge`, `dashboard`,
   `discover-design`, `drive`, `ok-setup`, `ok-version`, `plan-docs`,
-  `plan-sprint`, `sketch`, `triage-issues`) and agent profiles (`ok-drive`, `ok-haiku`, `ok-opus`,
+  `plan-sprint`, `refactor-ops`, `sketch`, `triage-issues`) and agent profiles (`ok-drive`, `ok-haiku`, `ok-opus`,
   `ok-review`, `ok-test`); the lint config at `.ok-planner/config.json`;
   the subject and practice collections at
   `.ok-planner/{subjects,practices}/` with their authoring rules at
@@ -520,7 +524,10 @@ whatever project it is run in.
   `.ok-planner/test-state.json`, written only through
   `.ok-planner/bin/tests`; the standing record at
   `.ok-planner/true-up-standing.json`, written only by the true-up
-  core's `resolve`;
+  core's `resolve`; the refactor-ops record at
+  `.ok-planner/refactor-ops-owed.json`, written only by the true-up
+  core's `owe` mode, its `apply_plan`'s bootstrap record, and `review
+  certified`'s clear on a refactor-ops run's `SPRINT COMPLETE`;
   the surface intent at `.ok-planner/surface/surface.md`; the standards at
   `.ok-planner/docs/{events,technical-writing}.md`; the review estate at
   `.ok-planner/review/` (the directory note and `catalog/` suite-owned,
@@ -533,7 +540,7 @@ whatever project it is run in.
   placed at `.ok-planner/dashboard/` and ignored by git through its
   suite-owned `.gitignore`; true-up core at `admin/true-up`
   (diagnose / true-up / `--go-ahead` / back-out / show / wire-hooks /
-  wire-env / resolve / amend / check-range) and
+  wire-env / resolve / amend / owe / check-range) and
   administration document at `admin/ADMINISTRATION.md` carrying the
   plan and its one consent, the input questions and their drafts, the
   retired-verb table, the retired-layout migrations (pre-4.0 kinds,

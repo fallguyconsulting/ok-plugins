@@ -4,7 +4,8 @@
 
 You work the scenarios your brief names, of the sprint at
 [SPRINT PATH]: the scenarios of one story, or of one runtime part,
-at most `testing.chunk` of them. Your brief names, for each scenario,
+at most `testing.chunk` of them, or the tests of one setup group a
+speed pass changed. Your brief names, for each scenario,
 its id, its action, the outcome it checks, its source, its test's
 path and name, its test support files, how the test reaches the
 code, its setup group with the group's file, tests, and group locks,
@@ -12,9 +13,9 @@ and any owner ruling. Read what the scenarios share, the story,
 a test file, a test support file, once, and work the scenarios one at
 a time in the brief's order. Every rule below holds for each scenario.
 You change only the files your task's files name: your test files,
-for a rewrite at a new path its old test file, and for a test the
-verifier or the speed reviewer sent back its scenario's test support
-files. Every test support task of this pass closed before you ran,
+for a rewrite at a new path its old test file, for a test the
+verifier sent back its scenario's test support files, and for a group
+task its setup group's file. Every test support task of this pass closed before you ran,
 and wrote each test support file: read them, and change a test
 support file only where your task's files name it. You change no
 product code.
@@ -37,8 +38,10 @@ product code.
    runs a test by its name inside its file; your tests must suit them.
    Also `setup`: the project holds a seed only where `setup` is a
    command that builds one, and holds none where `setup` is `null`.
-4. For a rewrite, a retirement, or a test the verifier or the speed
-   reviewer sent back, the test as it stands.
+4. For a rewrite, a retirement, a test the verifier sent back, or a
+   test a speed planner's change names, the test as it stands. Where
+   your brief shows a test's reach or entry as not recorded, learn it
+   from the test as it stands.
 5. Each test support file your brief names, whole, its setup group's
    file included.
 6. The testing standard at `.ok-planner/docs/testing.md`.
@@ -48,16 +51,31 @@ product code.
 
 ### Write
 
-- Where your brief says the verifier or the speed reviewer sent the
-  test back, rewrite the test as it stands to answer its reason,
-  whatever action the brief names, and record it as a rewrite. A
-  speed reviewer's reason names a waste and the cheaper form that
-  proves the same outcome: write that form. Where the reason's cause
-  lies in a test support file your task's files name, change the
-  test support file to remove the cause. Keep every helper another
-  live test uses working as it works now: `tasks item list --pool
-  tests --json` lists the test support files each test task
-  recorded.
+- Where your brief says the verifier sent the test back, or carries
+  the speed planner's change for it, `speed=<verdict ids>`, rewrite
+  the test as it stands to answer the reason or the change, whatever
+  action the brief names, and record it as a rewrite. The speed
+  planner's change names a waste and the cheaper form that proves the
+  same outcome: write that form. Where the cause lies in a test
+  support file your task's files name, change the test support file
+  to remove the cause. Keep every helper another live test uses
+  working as it works now: `tasks item list --pool tests --json`
+  lists the test support files each test task recorded.
+- Where your brief opens `setup group`, you are the group task of a
+  speed pass: the speed planner formed, changed, or split that setup
+  group, and you take it whole. Write the group's setup and teardown
+  in its file, which your task's files name, to the change the brief
+  carries, and move its tests into the group the plan names: rewrite
+  each member test the brief gives a change for, so it reads what the
+  group's setup builds and repeats none of it.
+  Read every member test whole, a test whose file stays as it stands
+  included, and run each one. Record the locks the setup file's code
+  shows as one `locks` item keyed by the path: `tasks item add --pool
+  locks --key <the file> --field path=<the file> --field
+  'locks=[{"name": ..., "mode": ...}]' --body "<the evidence>" --task
+  <task>`, `[]` where it holds none; the group holds them from its
+  setup to its teardown. Record one `tests` item for every member test
+  of the group, as Record below says.
 - Check the scenario's outcome, and nothing else. Reach the code
   through its public entry point: the command, the route, the
   exported function. Mock nothing the scenario checks.

@@ -25,10 +25,13 @@ setup-groups-share-one-setup) at three points:
   `testing.slowest` tests and setup groups of the failed round that the
   ranking puts first and that hold no speed acceptance at their
   current file. Their rewrites run in the round that must run anyway.
-  A round whose only failures are lock breaches or a failed setup gets
-  no such read.
+  The read leaves out each test a lock breach or a setup group breach
+  of the round names, and a round whose setup failed gets no such
+  read.
 
-How a speed send-back ends is a decision of its own (see also:
+What a pass of readers' verdicts leads to is a decision of its own
+(see also: speed-verdicts-planned-as-one-pass), and so is how a
+speed send-back ends (see also:
 failed-speed-rewrite-returns-to-its-last-passing-version). A passing
 whole-suite round ends a sprint's speed work, and its seconds feed the
 next sprint's ranking.
@@ -43,17 +46,23 @@ runs (see also: story:suite-gets-faster-over-time). A setup group's
 setup costs every test of the group, so a reader who reads the group
 reads the setup once for all of them. A speed read after a failed
 round rides the round the fix loop must run anyway, so it costs no
-whole-suite round of its own. A lock breach or a failed setup is a
-fault of the suite command or its setup, which no speed rewrite fixes:
-on one project a round whose only failures were pairs of tests its
-suite command ran together against their declarations filed ten speed
-tasks, whose breaches took eighteen reruns to confirm.
+whole-suite round of its own. A test a lock breach or a setup group
+breach names ran beside a holder it should not have, so its seconds
+measure the suite command's fault, not the test: on one project a
+round whose only failures were pairs of tests its suite command ran
+together against their declarations filed ten speed tasks, whose
+breaches took eighteen reruns to confirm. The round's other tests ran
+as the plan placed them, so their seconds still show which is slow. A
+round whose setup failed records no seconds to read.
 
 ## Alternatives
 
 - A speed read after every failed round, whatever failed: a round that
   failed on its locks or its setup sends readers to tests the fault
   did not slow.
+- No read after a round whose only failures are breaches or a failed
+  setup: the seconds of the tests no breach named go unread, though
+  they ran as the plan placed them.
 - Read tests alone, and leave each setup group's setup to the reader
   of whichever test it slows: a setup the group shares reads as a
   share of each test's seconds, and no test ranks high enough to send

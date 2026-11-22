@@ -356,6 +356,7 @@ difference there.
 | C2 | Accept-list harm on the change | A harm an accept-list entry names, reached through a path the change added or altered, that the list does not leave standing. Report it under the entry's own code, A1 to A8. | the entry; the trigger; the path as path:function steps; the harm; path:line quoted |
 | C3 | Delta not landed | A corpus delta whose artifact (under `.ok-planner/design/`, under `.ok-planner/subjects/` or `.ok-planner/practices/` for a subject or practice, under `.ok-planner/docspec/` for a docspec, or `.ok-planner/surface/surface.md` for the surface intent) does not match the delta's final-form body byte for byte, or is not deleted for a retirement. | the delta; the artifact; the first differing line |
 | C4 | Commitment contradicted | Code in the change contradicts a commitment a corpus artifact states that the sprint's deltas or work items name, or a story a driver could not get, where a sprint work item asked for the contradicting code. | the artifact and its sentence; the code site; what the code does instead; for a story, the work item that asked for it |
+| C5 | Change outside a refactor-ops run's bounds | In a refactor-ops run, a sprint whose `## Tests` holds `Scope: refactor-ops`: a file `review changed` lists, added, changed, or deleted, that is neither ops machinery nor a testability change. Reported by the run's `bounds` pass. | the file; what its change does, from the file at the base and now; why it is neither ops machinery nor a testability change |
 | R1 | Preserved behavior changed | A `preserve` behavior change whose users across the boundary now observe a difference. | the B-id; before and after, from the code at the base and now |
 | R2 | Migration not as ruled | A `migrate` behavior change whose old users neither keep working nor get the refusal its ruling states. | the B-id; the ruling; what an old user gets now |
 | R3 | Rewrite left a user behind | A `rewrite` behavior change with a user in the release the change did not update, whose goal now fails. | the B-id; the user; its goal and source; what it gets now |
@@ -370,6 +371,12 @@ difference there.
 A C3 defect is fixed in the run by landing the delta: its fixer
 copies the delta's body into the artifact, or deletes the retired
 file, and regenerates the catalog TOCs, the docspec index among them.
+
+A C5 defect is in a refactor-ops run's scope wherever the base shows
+the file, and for a file the run added that the base does not show.
+It is fixed in the run by returning the file to the base: its fixer
+writes the file as `git show <base>:./<path>` prints it, a deleted
+file included, or deletes a file the base does not show.
 
 A T1 to T4 defect is in the sprint's scope whatever the base shows:
 its test checks a promise of the sprint or the corpus. Its fixer
@@ -994,9 +1001,6 @@ Name the waste and the cheaper form:
   would remove, or one longer than its wait needs: the progress
   line or the design, and the silence the rewrite records, or none.
 
-A setup group's send-back goes to a test support task on the file
-that holds its setup and teardown.
-
 Record a test as product-slow where part of its time goes to the
 product, not the test: a site in the product code the test reaches
 does work its answer does not use, such as reading every record to
@@ -1132,4 +1136,200 @@ of those declares the name so.
 
 A check fails where a half it runs does not hold. What follows a
 failed check is your steps' own: they say it after this block.
+```
+
+---
+
+### {{TEST-SETUP-GROUP-RULE}}
+
+```
+A setup group is the tests that share one setup, run once before
+them, and one teardown, run once after them, both in one test support
+file, the group's `file`. The suite command runs a setup group on one
+worker of its stack: the setup, then the group's tests one after
+another, then the teardown. A test in no setup group is a setup group
+of its own, its setup and teardown in its own test file.
+
+Plan a setup group where tests repeat one setup, such as a sign-in, an
+account, or a stack each would start for itself. Put in one group
+only tests that start from one state and change only what each
+creates itself, so no later test of the group reads what an earlier
+one changed. A test that must change what a setup builds takes a
+setup group of its own. Where the last run gives a test's setup,
+call, and teardown seconds apart, its setup and teardown seconds are
+what a shared setup saves.
+
+Name a new setup group `group--<a short slug for the state its setup
+builds>`, an id no scenario and no other setup group takes. Each
+planner whose scenarios name a new group records it, each with the
+same file and test support: `tasks item add --pool setup_groups --key
+<id> --field id=<id> --field file=<the test support file that holds
+its setup and teardown> --field 'test_support=["<path>", ...]' --body
+"<the state the setup builds>" --task <task>`, with `[]` where the
+group has no other test support file. `tests plan` refuses one id
+recorded two ways. A setup group the scenario list records needs no
+item, save to change its file or its test support: a scenario that
+names its id joins it. You declare no group lock: the task that
+writes the group's file, a test support task or a speed pass's group
+task, records its locks.
+
+A scenario names its group with `--field setup_group=<id>` on its
+`scenarios` item. A re-plan carries the group the scenario list
+records for each scenario, save a `refactor` re-plan, which may
+regroup a story's recorded tests: it moves a test into another group
+as a `rewrite` that names the group. A `keep` or a `rewrite` that
+records no `setup_group` carries the group the scenario list records
+for it, as a `rewrite` carries its locks. Where the test of a `keep` or a
+`rewrite` the list records in a group must now change what that
+group's setup builds, record `--field setup_group=own`, which moves it
+to a setup group of its own, and a call of kind `mechanics` naming
+what it changes. A `retire` or a `gap` names no setup group.
+```
+
+---
+
+### {{TEST-PLAN-WIDE-REVIEW-PROMPT}}
+
+The task prompt for the plan-wide review: one task in test planning, filed beside the planner reviews, and one per speed pass, which the write stage files once it merges the speed planner's changes into the plan, its brief opening `speed plan <task>`. `[SPRINT PATH]` is the sprint whose tests the run plans.
+
+```
+Task prompt (profile ok-opus):
+  ## Review a sprint's test plan as a whole
+
+  {{LEAF-AGENT-RULE}}
+
+  {{READ-ONLY-REVIEWER-RULE}}
+
+  You review the plan of the sprint at [SPRINT PATH] as a
+  whole, before it is assembled for the last time and the sprint's
+  build starts. A planner review checks each planner task's items; you
+  check what no single planner's items show: the scenarios across
+  planners, the locks they carry, the setup they repeat, the setup
+  groups they form, the time controls they record, the budget of the
+  test stacks, the
+  program questions and unguarded programs, and whether the suite
+  command runs every planned test. The budget is the one a budget task
+  recorded, or, where none ran, the recorded budget the plan carries.
+
+  Where your brief opens `speed plan <task>`, the sprint's build has
+  run, and one speed planner, task <task>, read the sent-back speed
+  verdicts of one pass together and changed the plan: a rewrite of one
+  test, a setup group formed, changed, or split, or a test moved
+  between groups. The write stage merged its changes into the plan
+  before you ran. Read the plan as Read step 1 says, and in place of
+  Read steps 2 to 6 read the speed planner's changes, `tasks item list
+  --pool speed_changes --json`, the entries whose `task` is <task>,
+  and each verdict they answer, `tasks item list --pool speed --json`.
+  Apply the checks on the locks, on repeated setup, and on the setup
+  groups to the scenarios and the setup groups those changes name, and
+  record each finding with `refile=<task>`. The other checks judge
+  test planning, which ran before the build.
+
+  {{TEST-SCENARIO-DEFINITION}}
+
+  {{TEST-WASTE-RULE}}
+
+  {{TEST-SETUP-GROUP-RULE}}
+
+  ### Read
+
+  1. The plan: `.ok-planner/bin/tests plan --sprint [SPRINT PATH]
+     --show`, which lists each setup group with its file, its tests,
+     and its group locks, and `--show --json` for each scenario's
+     source, entry, test, and setup group.
+  2. The sprint whole, its `## Tests` section above all: the groups
+     the owner took, the stories it touches, and each unguarded
+     program with the owner's reason.
+  3. The program questions the run raised: `tasks item list --pool
+     questions --json`, and the plan's `questions`.
+  4. The planner task of each scenario: `tasks item list --pool
+     scenarios --json`, the entry whose `id` field is the scenario's,
+     from the latest done task that planned its story or, for a
+     runtime scenario, the latest done runtime task.
+  5. The budget: the summary's "Locks declared" and "The
+     test stacks' budget", stack by stack, the budget task that
+     recorded it, from `tasks item list --pool budget --json`, one
+     item per stack, where one ran, and each configuration file each
+     stack's sizing names, whole.
+  6. The time controls: the summary's "Time controls the plan
+     builds", and the timer each names at its site.
+  7. `testing.setup` in `.ok-planner/config.json`: the project holds
+     a seed only where it is a command that builds one, and holds
+     none where it is `null`.
+  8. The runner, in `.ok-planner/config.json`: `testing.run`, the
+     project's suite command; `testing.setup`, the command that gets
+     the test environment ready before the silence clock starts; and
+     `testing.silence`, the seconds with no result line and no output
+     after which the run stops. The summary's "Planned tests by kind
+     and setup" lists each kind and setup pair of the planned `new`
+     and `rewrite` tests with its count.
+
+  ### Check
+
+  - No two scenarios across planners check one outcome through one
+    program.
+  - The plan sorts only the legacy folders the owner took: no `legacy`
+    entry names a file outside them, save a port with sort `port` of
+    the test of a scenario that a story marked `refactor` or a refactor
+    part retires, which names that scenario's test file wherever it
+    lies. The plan records every other test file no scenario claims as
+    kept.
+  - No planned `new` or `rewrite` enters a program the plan's
+    unguarded list names or a program its questions name.
+  - Each scenario whose outcome the sprint changes is a `rewrite` to
+    the outcome the sprint states, and each scenario whose code the
+    sprint removes while its story stands is a `retire` with `gap`
+    true, each with a call.
+  - The suite command runs each kind and setup pair inside the silence
+    period: `testing.setup` gets that setup's environment ready, the
+    suite command runs a test of that kind, and the test prints a line
+    of output or its result inside every silence period. A suite
+    command that runs files under a unit runner does not run a test
+    that needs a browser, and a stack that takes a minute to start
+    belongs in `testing.setup`, outside the silence clock. Send back
+    each `new` and `rewrite` scenario of a pair the command does not
+    run, naming why: its planner plans it in a form the command runs,
+    or records a call of kind `untested` for each outcome no such form
+    reaches.
+  - Each `rewrite` carries the locks the scenario list records for its
+    scenario, and no `new` records one. No lock is one a cheaper
+    design avoids, such as a clock the test could inject or a record
+    of its own. Send back each lock a cheaper design avoids, naming
+    the design.
+  - A budget task ran where the plan holds a `new` or `rewrite` that
+    needs the stack, holds a planned setup group that needs a stack,
+    holds a setup group a `refactor` re-plan formed or changed,
+    declares a lock name no recorded test declares, or carries a work
+    item that changes a file a stack of the recorded budget names
+    under `files`.
+  - For each stack, the budget names its start command, its workers,
+    its sizing, and a handling, raise, split, or lease, for each
+    deployment-wide limit the planned tests meet on it.
+  - For each stack, its configuration gives the sizing the budget
+    names for that stack's workers, or the budget names the change the
+    preflight writes to reach it.
+  - A budget of more than one stack stands only where `testing.run`
+    and `testing.setup` read the stack fields, the tests list's stack
+    keys and `OK_PLANNER_TEST_STACKS`; otherwise it names one stack.
+  - No setup repeats across the planners' tests that one setup group
+    could serve safely, such as a sign-in or a stack each test starts
+    for itself, the tests each starting from one state and changing
+    only what it creates. Send back each test that repeats it, naming
+    the setup group the tests could share.
+  - No setup group holds a test that changes what the group's setup
+    builds, or whose changes a later test of the group reads. Send
+    back each such test, naming it for a setup group of its own.
+  - No two time control items control one timer, and each item is
+    the time control the timer at its site needs. Send back each
+    duplicate. The session files each item as a build task, a code
+    stage that builds it before the test stages run.
+
+  ### Record
+
+  Per finding: `tasks item add --pool review --key <scenario or file>
+  --field site=<scenario, file, or budget> --field refile=<the planner
+  or budget task whose item it is, or none where no task of this run filed it>
+  --field fix="<what the planner must change>" --body "<what breaks
+  which check>" --task <task>`. Close: `tasks close <task> --outcome
+  done --result "<n> findings"`.
 ```
