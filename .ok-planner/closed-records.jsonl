@@ -853,3 +853,5 @@
 {"kind": "archived", "name": "sprints/2026-11-19-ninth-intake-drain-deltas/stories/suite-fits-the-machine-it-runs-on.md"}
 {"kind": "archived", "name": "sprints/2026-11-19-ninth-intake-drain-run.jsonl"}
 {"kind": "sprint", "name": "2026-11-21-tenth-intake-drain.md", "commit": "ab72b8d5614c64208d54ce87e6c431dd8d6e10be"}
+{"kind": "sketch", "name": "2026-11-21-refactor-ops-sketch.md"}
+{"kind": "sprint", "name": "2026-11-22-refactor-ops.md", "commit": "d7b7cd4b43d80eee6ad912c9ced5c1b63282d414"}
