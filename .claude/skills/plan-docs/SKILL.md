@@ -53,4 +53,4 @@ Present the whole documentation sprint for approval. It is not final until the o
 
 Then stop. The session writes only the documentation sprint, the issues it files through `.ok-planner/bin/issues`, the worked examples it records through `.ok-planner/bin/docs`, and the commits the owner agreed to.
 
-<!-- Materialized by ok-planner v32.0.0 — suite-owned; overwritten on true-up; do not hand-edit. -->
+<!-- Materialized by ok-planner v32.1.0 — suite-owned; overwritten on true-up; do not hand-edit. -->

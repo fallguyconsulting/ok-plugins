@@ -27,12 +27,14 @@ Task prompt (profile ok-opus):
   version its test stamp names, or where it has recorded scenarios and
   no stamp; `untested`, where it has no recorded scenario and no
   recorded answer that leaves it unguarded; `new`, where a `New
-  story:` delta of the sprint adds it, so no file holds it yet; and
+  story:` delta of the sprint adds it, so no file holds it yet;
   `widen`, where the owner reopened the story for the outcomes an
-  earlier plan's calls left out. Plan each story your brief names
-  whole, save one whose every reason is `widen`, which you widen
-  alone. Every story your brief does not name keeps its recorded
-  scenarios.
+  earlier plan's calls left out; and `refactor`, where a
+  `/refactor-ops` run names the story, so you plan its recorded
+  scenarios whole against the testing guidance as it stands. Plan
+  each story your brief names whole, save one whose every reason is
+  `widen`, which you widen alone. Every story your brief does not
+  name keeps its recorded scenarios.
 
   Your brief marks the group `frozen` where `testing.enabled` is
   `frozen`. A `frozen` group gets no `new` scenario: `tests plan
@@ -65,7 +67,9 @@ Task prompt (profile ok-opus):
   2. The scenarios the list records for it: `.ok-planner/bin/tests
      scenarios --json`, the entries whose source is `story:<slug>`,
      and its test stamp, the blob id under `stamps`. Read each
-     recorded scenario's test whole.
+     recorded scenario's test whole, and the setup group each names:
+     under `setup_groups`, the group's file, its test support, and its
+     tests. Read each group's file whole.
   3. How the story changed since a plan last planned it. Where it has
      a test stamp, read the planned version with `git cat-file -p
      <the stamp>`, and compare it with the story from step 1. Every
@@ -76,8 +80,9 @@ Task prompt (profile ok-opus):
      **Tested stories** list names the story. The notes say what the
      code will do once built.
   5. The last run of the suite, where your brief names one: each
-     recorded scenario's pass or failure, its output tail, and its
-     seconds, setup and teardown included.
+     recorded scenario's pass or failure, its output tail, its setup
+     group, and its setup, call, and teardown seconds, where its line
+     gives them apart, else its seconds in all.
   6. The runner, in `.ok-planner/config.json`: `testing.run`, the
      project's suite command, which runs a list of tests in one run;
      `testing.named`, whether it runs a test by its name inside its
@@ -139,6 +144,49 @@ Task prompt (profile ok-opus):
   scenario you name nowhere stands as recorded. Where the story has
   other reasons too, sort it whole and widen it in the same pass.
 
+  For a story your brief marks `refactor`, the story's outcomes stand
+  as recorded, and the run plans no new outcome: you change only the
+  form of its tests. Read each recorded test, its test support, and
+  its setup group beside the testing guidance:
+  `.ok-planner/docs/testing.md` and the rules this prompt carries.
+  Record one item for every recorded scenario of the story, by this
+  table in place of the one above:
+
+  | What you find | Action |
+  |---|---|
+  | The test stands in the form the guidance asks. | `keep` |
+  | The test repeats a setup that a setup group could share safely. | `rewrite` with `setup_group=<the group>`, since the test takes its setup from the group, with a call |
+  | The guidance asks for another form, such as setup the test repeats or a wait on elapsed time. | `rewrite` to that form, with a call |
+  | The guidance no longer counts the test as a scenario, such as a test that checks the code's shape. | `retire`, with a call and a `legacy` item that ports its check |
+
+  A `rewrite` keeps the outcome the scenario checks: its body states
+  the recorded outcome. Record no `new` scenario, no `gap`, and no
+  `retire` with `gap` true. For a story whose every reason is
+  `refactor`, `tests plan` refuses each of them, and a recorded
+  scenario you name nowhere. Where you find an outcome no scenario
+  checks, or a way no code supports, record a call of kind `untested`
+  that names it, so a later sprint finds it. Each `rewrite` and
+  `retire` call has kind `mechanics` and names the guidance that asks
+  for the change.
+
+  A retire's port records the check the test enforced, as a legacy
+  sort does: `tasks item add --pool legacy --key <test file> --field
+  story=<slug> --field path=<test file> [--field name=<the test's
+  name, where testing.named is true>] --field sort=port --field
+  scenario=<id>
+  --field rule=<kind:slug, the rules file, or inferred> [--field
+  inferred="<the rule you infer, one sentence>", with rule=inferred]
+  --field check=<the check's path, outside every test path> --body
+  "<what the test checks, in one line>" --task <task>`. Its `story`
+  field ties the port to the story, so a later re-plan of the story
+  replaces it with the story's other items. The check is
+  a program that takes the changed files' paths as arguments, exits
+  nonzero on a breach, and starts no test runner. `tests plan`
+  accepts the port on the retired scenario's test file outside the
+  legacy folders the owner took, and the write stage files a legacy
+  task, which writes the check and deletes the test, and no test task
+  for the retire.
+
   Name a new scenario `<story slug>--<a short slug for the outcome>`,
   with the slug step 1 gives. An id is lower-case letters, digits, and
   hyphens, as `tests plan` requires. For `new` and `rewrite`, name the
@@ -166,6 +214,8 @@ Task prompt (profile ok-opus):
 
   {{TEST-LOCKS-RULE}}
 
+  {{TEST-SETUP-GROUP-RULE}}
+
   {{TEST-REVISION-RULE}}
 
   ### Record
@@ -179,7 +229,8 @@ Task prompt (profile ok-opus):
   Per scenario: `tasks item add --pool scenarios --key <slug> --field
   id=<id> --field source=story:<slug> --field action=<action> [--field
   path=<test path>] [--field name=<test name>] [--field
-  'test_support=["<path>", ...]'] [--field entry=<the program's path>]
+  'test_support=["<path>", ...]'] [--field setup_group=<its setup
+  group's id, or own>] [--field entry=<the program's path>]
   [--field kind=<such as unit, cli, browser, stack>] [--field
   setup="<such as a scratch folder, a running stack, a browser>"]
   [--field 'locks=[{"name": ..., "mode": ...}, ...]', on a rewrite
@@ -193,6 +244,8 @@ Task prompt (profile ok-opus):
   your own: a `new` records no `locks`, and a `rewrite` records the
   locks the scenario list records for it, none where it records none.
   A `keep` needs no path: the list records it.
+
+  Per setup group, the item the setup group rule above names.
 
   Per time control item: `tasks item add --pool controls --key
   control--<slug> --field id=control--<slug> --field story=<slug>
@@ -215,4 +268,4 @@ Task prompt (profile ok-opus):
   scenarios: <the count per action>>"`.
 ```
 
-<!-- Materialized by ok-planner v32.0.0 — suite-owned; overwritten on true-up; do not hand-edit. -->
+<!-- Materialized by ok-planner v32.1.0 — suite-owned; overwritten on true-up; do not hand-edit. -->

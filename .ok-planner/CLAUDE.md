@@ -1,6 +1,6 @@
 # .ok-planner — the planner's directory
 
-Materialized by ok-planner v32.0.0. Suite-owned
+Materialized by ok-planner v32.1.0. Suite-owned
 boilerplate: true-up (`/ok`) overwrites this file wholesale. Do not
 hand-edit it; project guidance belongs in the project's root
 CLAUDE.md.
@@ -277,15 +277,34 @@ its test support files, each gap, each program you left unguarded, and
 each story's test stamp, the git blob id of the story's file as a plan
 last planned its scenarios. Test files carry no tag. `testing.run`
 in `config.json` is the project's suite command: it runs a list of
-tests in one run, with `{tests}` where the list's path goes and
-`{results}` where the path of a stream goes, to which it writes one
-line per test as each finishes. A test the stream never reports
+setup groups and their tests in one run, each group on its stack,
+with `{tests}` where the list's path goes and `{results}` where the
+path of a stream goes, to which it writes one line per test, with its
+setup, call, and teardown seconds, as each finishes. A test the stream never reports
 fails, and `testing.silence` is the seconds with no result line and
 no output after which `bin/tests` stops the run; keep it small, and
 make each test and each tool it runs print progress as it works.
-`testing.setup` gets the test environment ready before the silence
-clock starts, and a test with no choice but a longer silence records
-its own.
+`testing.setup` gets every stack the run uses ready before the
+silence clock starts, and a test with no choice but a longer silence
+records its own.
+
+The testing standard speaks in three units. A setup group is the
+tests that share one setup and one teardown: the suite command runs
+the setup once, then the group's tests one after another on one
+worker, then the teardown, and a test that shares its setup with no
+other test is a group of its own. A test reads what its group's setup
+built and changes only what it creates itself; a test that must
+change what the setup built takes a group of its own. A stack is one
+test deployment: the budget names how many stacks run at once, each
+with its workers, and the tests tool places each group on a stack
+before the run. Locks sit at two levels, each for its own span: a
+group lock, which the group's setup and teardown declare, held from
+the setup to the teardown, and a test lock, which the test declares,
+held only while the test runs. A lock keeps apart only holders from
+two setup groups, and binds within its scope: per stack by default,
+or machine-wide for a resource every stack uses. A count or a port is
+never a lock: counted limits stay in the budget, and host ports stay
+with the port registry.
 
 **Testing runs inside every sprint.** `testing.enabled` says how far,
 and you set it with `/ok-setup`. Under `on`, every sprint plans,
@@ -336,8 +355,9 @@ find sources: it fixes the code for each failing test, reruns only the
 tests each fix reaches, and ends on a whole-suite round after the last
 change that passes, save each test that waits on an issue for a
 promise change. A test a verifier finds at fault goes to a test task.
-Each sprint also reads its slowest tests for waste, so the suite gets
-a little faster with each sprint. The sprint's archive step writes the
+Every pass of the test process looks for speed, and each sprint reads
+its slowest tests and setup groups for waste, so the suite gets a
+little faster with each sprint. The sprint's archive step writes the
 scenario list through `bin/tests stamp`, and stamps each story whose
 planned scenarios all have their tests written, kept, or retired.
 
@@ -503,7 +523,10 @@ drafts, then resolves with the owner every unruled open issue that
 bears on the draft — building over such an issue would decide it
 silently. Independent issues stay open for a later sprint. A sprint
 convened to work the intake takes it, or a named batch, as its
-agenda.
+agenda. A drain over a named batch also runs the relevance pass over
+the unruled open issues outside the batch, at Resolve and again at
+Approval, and resolves with the owner each one that bears on the
+draft.
 
 **Earlier layouts.** Markdown issue files under `history/issues/` are
 records of an earlier layout: they stay as written and read as
@@ -530,7 +553,7 @@ were hunted when; `runs/` holds one ledger and folder per run,
 records out of context by default. `bin/review` carries the loop's
 mechanical verbs.
 
-## Project records (`sprints/`, `doc-sprints/`, `doc-state/`, `test-state.json`, `closed-records.jsonl`, `closed-issues.jsonl`, `test-plans/`, `sketches/`, `discoveries/`, `history/`) — out of context by default
+## Project records (`sprints/`, `doc-sprints/`, `doc-state/`, `test-state.json`, `true-up-standing.json`, `refactor-ops-owed.json`, `closed-records.jsonl`, `closed-issues.jsonl`, `test-plans/`, `sketches/`, `discoveries/`, `history/`) — out of context by default
 
 The record discipline: records are committed, versioned parts of the
 project, out of agent context by default, with one live exception —
@@ -541,7 +564,12 @@ record moves to its same-named folder in the archive.
 documentation sprints from `/plan-docs`. `doc-state/` holds each
 docspec's stamp, claim ledger, and worked example, which only
 `bin/docs` writes. `test-state.json` holds the scenario list, which
-only `bin/tests` writes. `sketches/` holds
+only `bin/tests` writes. `true-up-standing.json` holds each line of
+the project's prose true-up flagged by a word match that the agent
+answered stands, which only true-up writes. `refactor-ops-owed.json`
+names each area of the vendored guidance whose change makes a
+`/refactor-ops` run owed: true-up writes it, and the certification of
+a refactor-ops run clears it. `sketches/` holds
 sketches from `/sketch` — speculative future thinking. `discoveries/`
 holds the discovery `/discover-design` writes, its deltas folder, and
 its run, until a sprint takes it up. `history/`
@@ -607,8 +635,9 @@ counted as read. It also drops true-up's written record,
 `true-up-written.json`, so the next true-up asks before it rewrites
 each suite file git does not track that differs from the carried
 rendering. It also drops the machine record, `tests-machine.json`, so
-the next `bin/tests run` runs the budget's worker count until someone
-lowers the count again with `bin/tests machine --workers`. Agents
+the next `bin/tests run` runs the budget's stacks and their workers
+until someone lowers the counts again with `bin/tests machine
+--stacks` or `bin/tests machine --workers --stack`. Agents
 dispatched against the tracker are the vendored
 profiles under `.claude/agents/` (`ok-opus`, `ok-haiku`, `ok-drive`,
 the profile the story drivers and confirm drivers run on, `ok-test`,
@@ -662,7 +691,9 @@ cadence, `/converge` in `drive`, `analysis`, or `defects` mode finds
 and fixes defects across the product, `/drive` drives every story, or
 a sprint's new and changed stories, and fixes nothing, and
 `/triage-issues` verifies the intake. `/ok-setup` turns testing on, freezes it, or turns it
-off, when you run it.
+off, when you run it. `/refactor-ops` brings the ops machinery in line
+with the testing guidance the suite carries, through a sprint it
+writes and approves itself, while true-up's record says a run is owed.
 
 ## Executing a sprint
 

@@ -117,6 +117,20 @@ Agent (general-purpose, model: opus):
   tests and fixed the code they reach so it does what a story
   promises.
 
+  Running sprints: [RUNNING SPRINTS]
+  Each is a sprint or a documentation sprint that is mid-run, with
+  the base commit its run started from. Its run leaves its work
+  uncommitted until the owner commits it. A sprint's build lands
+  the deltas its `## Corpus deltas` section carries, the body
+  under each heading or in its `<stem>-deltas/` sidecar, and
+  changes the code its `## Work items` name. A documentation
+  sprint writes the documentation its `## Items` name. Read each
+  running sprint's file and sidecar. A change since its base
+  commit that lands one of its deltas as the delta's body gives
+  it, or that does the work one of its items names, is that run's
+  work, not a change out of band: count it AMBIENT. Judge any
+  other part of the same change by the test below.
+
   Read no file under `.ok-planner/history/`. Count a change under
   `.ok-planner/history/`, or to the closed-record ledger
   `.ok-planner/closed-records.jsonl`, the closed-issue file
@@ -141,13 +155,17 @@ Agent (general-purpose, model: opus):
     names as how a commitment is delivered.
   - It adds capability or structure significant enough that the
     corpus is silent about something load-bearing.
-  - It edits a file under `.ok-planner/design/` directly — a
-    corpus mutation outside any sprint is always BEARING.
+  - It edits a file under `.ok-planner/design/` directly, other
+    than a running sprint's landing of its own delta — a corpus
+    mutation outside any sprint is always BEARING.
   - It edits a file under `.ok-planner/docspec/` or
-    `.ok-planner/surface/surface.md` directly. Like a corpus
-    mutation, it is always BEARING.
+    `.ok-planner/surface/surface.md` directly, other than a running
+    sprint's landing of its own delta. Like a corpus mutation, it is
+    always BEARING.
   - It edits documentation, a file under a docspec's Where, in a
-    commit the run commits do not list, or in the uncommitted tree.
+    commit the run commits do not list, or in the uncommitted tree,
+    other than a running documentation sprint's writing of its own
+    items.
   - It breaks the contract of a public element, as the public
     surface boundary above defines the contract and the break. This
     holds where no corpus artifact names the element.
@@ -178,7 +196,7 @@ Agent (general-purpose, model: opus):
 
 ### {{RELEVANCE-PASS-PROMPT}}
 
-One dispatch at Resolve on a feature-work sprint, over the whole draft, and one at Approval, over the work added or reshaped since Resolve.
+One dispatch at Resolve on a feature-work sprint or on a drain over a batch of issues the owner names, over the whole draft, and one at Approval, over the work added or reshaped since Resolve.
 
 ```
 Agent (general-purpose, model: opus):
@@ -203,7 +221,8 @@ Agent (general-purpose, model: opus):
   Unruled open issues (records in the intake with a category other
   than `defect` that carry no ruling, and either no recommendation
   or one a person's comment triage has not yet marked seen holds
-  back):
+  back; on a drain over a batch the owner names, only those outside
+  the batch):
   [one line per issue: its id, then its title]
 
   Read each listed issue in full with `.ok-planner/bin/issues show
@@ -573,4 +592,4 @@ Agent (general-purpose, model: opus):
   plausible call and what decides it.
 ```
 
-<!-- Materialized by ok-planner v32.0.0 — suite-owned; overwritten on true-up; do not hand-edit. -->
+<!-- Materialized by ok-planner v32.1.0 — suite-owned; overwritten on true-up; do not hand-edit. -->

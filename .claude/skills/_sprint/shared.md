@@ -354,6 +354,7 @@ difference there.
 | C2 | Accept-list harm on the change | A harm an accept-list entry names, reached through a path the change added or altered, that the list does not leave standing. Report it under the entry's own code, A1 to A8. | the entry; the trigger; the path as path:function steps; the harm; path:line quoted |
 | C3 | Delta not landed | A corpus delta whose artifact (under `.ok-planner/design/`, under `.ok-planner/subjects/` or `.ok-planner/practices/` for a subject or practice, under `.ok-planner/docspec/` for a docspec, or `.ok-planner/surface/surface.md` for the surface intent) does not match the delta's final-form body byte for byte, or is not deleted for a retirement. | the delta; the artifact; the first differing line |
 | C4 | Commitment contradicted | Code in the change contradicts a commitment a corpus artifact states that the sprint's deltas or work items name, or a story a driver could not get, where a sprint work item asked for the contradicting code. | the artifact and its sentence; the code site; what the code does instead; for a story, the work item that asked for it |
+| C5 | Change outside a refactor-ops run's bounds | In a refactor-ops run, a sprint whose `## Tests` holds `Scope: refactor-ops`: a file `review changed` lists, added, changed, or deleted, that is neither ops machinery nor a testability change. Reported by the run's `bounds` pass. | the file; what its change does, from the file at the base and now; why it is neither ops machinery nor a testability change |
 | R1 | Preserved behavior changed | A `preserve` behavior change whose users across the boundary now observe a difference. | the B-id; before and after, from the code at the base and now |
 | R2 | Migration not as ruled | A `migrate` behavior change whose old users neither keep working nor get the refusal its ruling states. | the B-id; the ruling; what an old user gets now |
 | R3 | Rewrite left a user behind | A `rewrite` behavior change with a user in the release the change did not update, whose goal now fails. | the B-id; the user; its goal and source; what it gets now |
@@ -363,11 +364,17 @@ difference there.
 | T1 | A test fails | A test the sprint runs fails in a whole-suite round, or stands failing since one, and no held promise or owner issue settles it. Filed by `tests reports`. | the scenario; the round; the output tail; whether it failed again when run alone |
 | T2 | A leftover count grew | A count `testing.leftovers` prints grew over a round: a test or the product left that kind of resource behind. Filed by `tests reports`. | the kind; the counts before and after; the round |
 | T3 | A product is slow | A speed reviewer found a test slow because the product is, a `perf:` entry: the site does work its answer does not use. Filed by `tests reports` only beside another failure of the latest whole-suite round, so its fix rides a round that runs anyway. | the site as path::function; what it does; how its cost grows; the cheaper behavior; the speed item |
-| T4 | A lock breach | The suite command ran two tests at the same time that hold one lock name, at least one of them exclusive, a `locks--` entry. Filed by `tests reports`. | the two tests; each lock name they share with both modes; each one's start and end, and the clock that gave them; the round |
+| T4 | A lock or setup group breach | The suite command ran two lock holders from two setup groups at the same time that hold one lock name within its scope, at least one of them exclusive, a `locks--` entry. Each holder is a test, holding its own locks while it runs, or a setup group, `group:<id>`, holding its group locks from its first test's start to its last test's end. Or the suite command ran two tests of one setup group at the same time, a `groups--` entry, where it runs a group on one worker of its stack, lock or none. Filed by `tests reports`. | for a lock breach, the two holders, each a test or a setup group, and every test the breach concerns; each lock name they share with its scope and both modes; for a setup group breach, the group, its tests, and the first two that overlapped; each one's stack, start, and end, and the clock that gave them; the round |
 
 A C3 defect is fixed in the run by landing the delta: its fixer
 copies the delta's body into the artifact, or deletes the retired
 file, and regenerates the catalog TOCs, the docspec index among them.
+
+A C5 defect is in a refactor-ops run's scope wherever the base shows
+the file, and for a file the run added that the base does not show.
+It is fixed in the run by returning the file to the base: its fixer
+writes the file as `git show <base>:./<path>` prints it, a deleted
+file included, or deletes a file the base does not show.
 
 A T1 to T4 defect is in the sprint's scope whatever the base shows:
 its test checks a promise of the sprint or the corpus. Its fixer
@@ -730,30 +737,62 @@ these four.
 ### {{TEST-LOCKS-RULE}}
 
 ```
-A test is isolated by default: it touches only state it created and
-named, takes no lock, and may run beside any other test. A test that
-sets up, checks, or changes a shared thing declares `locks`, a list
-of `{"name": <name>, "mode": "exclusive" | "shared"}`. It holds a
-lock `exclusive` on each shared thing it sets up or checks, and
-`shared` on each one it only changes without caring what other tests
-do to it. It also takes every lock its test support files declare,
-held `exclusive` where either declares the name `exclusive`.
+Each test runs in a setup group: the tests that share one setup and
+one teardown. A test that shares its setup with no other test is a
+setup group of its own. A test is isolated by default: it touches only
+state it or its setup group created and named, takes no lock, and may
+run beside any other test. Code that sets up, checks, or changes a
+shared thing declares `locks`, a list of `{"name": <name>, "mode":
+"exclusive" | "shared"}`. It holds a lock `exclusive` on each shared
+thing it sets up or checks, and `shared` on each one it only changes
+without caring what other holders do to it.
+
+Locks sit at two levels, each for its own span:
+
+- A group lock is a lock the test support files that hold a setup
+  group's setup and teardown declare. The group holds it from its
+  setup to its teardown.
+- A test lock is a lock the test declares: its own `locks` and the
+  locks of each test support file the test itself lists, never its
+  group's files. The test holds it only while it runs.
+
+A holder holds a name `exclusive` where any of its sources declares
+it so. A test holds its own group's locks through the group, so a lock
+keeps apart only holders from two different setup groups. Within a
+group, the suite command runs the tests one after another, running
+next the first test in the list's order whose own locks are free.
+
+Put a lock where the code that touches the shared thing runs. A lock
+the group's setup or teardown needs goes on the group's setup file. A
+lock only one test of the group needs goes on that test, never on the
+group's setup, where it would bind for the group's whole run.
 
 Each name comes from the project's lock list, which
 `.ok-planner/bin/tests locks` prints, each name with the shared thing
-it guards. Read the list first, and add a name with
+it guards and its scope. Read the list first, and add a name with
 `.ok-planner/bin/tests locks add <name> --guards "<the shared thing
-it guards>"` only where no listed name fits. Name the shared thing in
-the product's own words, at the narrowest scope at which two tests
-can both see it: the notice the whole deployment shows, not the
-service that raises it. State only one test can see, such as a
-record or an account the test created, needs no lock.
+it guards>" [--scope stack|machine-wide]` only where no listed name
+fits. A lock binds within its scope. A `stack` lock, the default,
+binds only within its stack, since each stack is a deployment of its
+own: name a thing inside one deployment, such as the notice the whole
+deployment shows, with no `--scope`. A `machine-wide` lock binds
+across every stack on the machine: it guards a resource every stack
+uses, such as one account at an outside service. `.ok-planner/bin/tests
+locks scope <name> --to stack|machine-wide` changes an existing name's
+scope. Name the shared thing in the product's own words, at the
+narrowest scope at which two setup groups can both see it: the notice
+the whole deployment shows, not the service that raises it. State only
+one setup group can see, such as a record or an account the group's
+setup or one of its tests created, needs no lock. A count or a port is
+never a lock: counted limits, such as one sign-in per user, stay in the
+budget, and host ports stay with the port registry.
 
-Declare only what you see in the test's own code or its test
-support. Search no other test for one that might disturb this one.
-Each run takes the locks its tests declare, and after each round the
-tests tool checks each pair of tests that ran at the same time
-against their locks. Where a round shows two tests disturbing each
+Declare only what you see in the test's own code, its group's setup,
+or its test support. Search no other test for one that might disturb
+this one. Each run takes the locks its groups and tests declare, and
+after each round the tests tool checks each pair of holders from two
+setup groups that ran at the same time against their locks, within
+each lock's scope. Where a round shows two holders disturbing each
 other, the flaky fixer adds the lock they need, with the evidence.
 
 A planner plans before any test code exists, so it declares no lock
@@ -770,28 +809,42 @@ data.
 ### {{TEST-STARTING-STATE-RULE}}
 
 ```
-Tests run in a new random order every round, so each test sets up
-the starting state it needs and relies on no earlier test to leave
-the system clean. A test that sets up shared state, state another
-test can see, holds that state's lock `exclusive`, as the locks rule
-says, so no other test that holds the lock changes the state between
-the setup and the check.
+Tests run in a new random order every round, the tests of each setup
+group included. A setup group's setup builds the starting state its
+tests share, and each test sets up the rest of the starting state it
+needs. A test relies on no earlier test, one of its own group
+included, to leave the system clean.
 
-A test removes in its teardown each record it creates, through the
-product's removal action: the public action a user has to remove
-that kind of record, a command, a route, or an exported function.
-The teardown runs on every exit of the test, a failing one included.
+A test reads what its group's setup built, and changes only what it
+creates itself, such as its own records inside that state, so no
+later test of the group reads what it changed. A test that must change
+what the group's setup built takes a setup group of its own.
+
+A setup that sets up shared state, state another setup group can see,
+declares that state's lock `exclusive`, and the setup group holds it
+to its teardown. A test that sets up shared state declares the lock
+`exclusive`, and holds it while it runs. Either way, as the locks rule
+says, no other holder of the lock changes the state between the setup
+and the check.
+
+A test removes in its teardown each record it creates, and a setup
+group's teardown removes each record the group's setup creates, each
+through the product's removal action: the public action a user has to
+remove that kind of record, a command, a route, or an exported
+function. Each teardown runs on every exit, a failing one included.
 A test never deletes a record from the store behind the product.
 Where the product has no removal action for a kind of record a test
-creates, the test task records a call of kind `mechanics` naming the
-kind and the gap, and reaches into no storage.
+or a setup creates, the task records a call of kind `mechanics`
+naming the kind and the gap, and reaches into no storage.
 
-A shared outcome is one another test can also cause, such as a
+A shared outcome is one another setup group can also cause, such as a
 notice the whole deployment shows. A test that checks a shared
 outcome does one of two things:
 
-- it resets the outcome in its setup, under the outcome's lock held
-  `exclusive`;
+- it resets the outcome under the outcome's lock held `exclusive`
+  from the reset to the check: in its own setup, under a lock the test
+  declares, or in its group's setup, under a lock the group's setup
+  declares;
 - it reads the outcome's state before its action, and checks after
   the action for a new instance of the outcome.
 
@@ -872,15 +925,19 @@ these is a waste:
 - A costlier reach than the outcome needs. An outcome inside one
   service is tested through that service's own entry point, its
   command, its route, or its exported function, with its clock
-  injected. An outcome that crosses services is tested on the shared
-  test stack. Only an outcome about bringing up a deployment brings
-  one up. A cheaper reach drops the services the outcome does not
-  cross, and fakes none it checks.
-- Setup a test repeats that it could share safely, such as a sign-in
-  or a stack per test, or, where the project has a seed
+  injected. An outcome that crosses services is tested on a test
+  stack. Only an outcome about bringing up a deployment brings one up.
+  A cheaper reach drops the services the outcome does not cross, and
+  fakes none it checks.
+- Setup a test repeats that a setup group could share safely, such as
+  a sign-in or a stack per test, or, where the project has a seed
   `testing.setup` builds, data the test only reads that the seed could
-  hold.
-- A lock held where a cheaper design keeps the test isolated.
+  hold. Tests that start from one state and change only what each
+  creates share one setup group.
+- A lock held where a cheaper design keeps the test or its setup group
+  isolated.
+- A lock declared on a group's setup that only one of its tests needs.
+  That lock belongs on that test.
 - Work the outcome does not need, such as extra devices, records, or
   steps.
 ```
@@ -890,43 +947,59 @@ these is a waste:
 ### {{TEST-SPEED-JUDGING}}
 
 ```
-No number of seconds decides your verdict: you judge where the test's
-time goes. Its time goes to its outcome's own work where the outcome
-needs each service it starts, each record and step it makes, and each
-lock it holds. Your brief names what the test costs the round's wall
-time under the tests' locks: how much the round's lower bound on wall
-time drops when the test's seconds drop to zero. The bound is the
-larger of every test's seconds over the workers and, for each lock
-name, the time that lock is busy. Each exclusive holder of a name
-adds its whole seconds to that time. The shared holders of a name run
-side by side, so together they add the larger of the longest one's
-seconds and their total over the workers. A test that holds no lock
-costs about its seconds over the workers. The cost your brief names
-already charges the test for the locks it holds.
+No number of seconds decides your verdict: you judge where the time
+goes. You judge a test or a setup group. A test's time is its call
+seconds; a setup group's time is its setup and teardown seconds, and
+the group runs on one worker, its setup, its tests' calls, and its
+teardown one after another. Its time goes to its outcome's own work
+where the outcome needs each service it starts, each record and step
+it makes, and each lock it holds.
 
-Send the test back where part of its time goes to one of the wastes
-below, which the testing standard at `.ok-planner/docs/testing.md`
-names, and a cheaper form proves the same outcome through the same
-program: it mocks nothing the scenario checks, and its verdict waits
-on what the scenario's `waits` names. Name the waste and the cheaper
-form:
+Your brief names what the test or the group costs the round's wall
+time under the stacks and the locks: how much the round's lower bound
+on wall time drops when the test's call seconds, or the group's setup
+and teardown seconds, drop to zero. A lock's holder is a setup group,
+for a lock its setup and teardown declare, charged its whole seconds,
+or a test, for a lock the test declares, charged its own call
+seconds. On one stack, the bound is the larger of all its groups'
+seconds over the stack's workers and, for each per-stack lock name,
+the time that lock is busy on that stack. Each exclusive holder of a
+name adds its whole seconds to that time. The shared holders of a name
+run side by side, so together they add the larger of the longest
+one's seconds and their total over the stack's workers. A round's
+bound is the largest of its stacks' bounds and, for each machine-wide
+name, the same time summed over its holders on every stack. A test or
+a group that holds no lock costs about its seconds over its stack's
+workers. The cost your brief names already charges it for the locks it
+holds.
+
+Send the test or the group back where part of its time goes to one of
+the wastes below, which the testing standard at
+`.ok-planner/docs/testing.md` names, and a cheaper form proves the
+same outcome through the same program: it mocks nothing the scenario
+checks, and its verdict waits on what the scenario's `waits` names.
+Name the waste and the cheaper form:
 
 - A costlier reach: the entry point the outcome needs, and the
   services the cheaper reach drops.
-- Repeated setup: the setup to share, and how the tests share it
-  safely.
-- A lock held where a cheaper design keeps the test isolated: the
-  design, such as a clock the test injects, or a broker or a record
-  of its own, and each lock the rewrite drops. An exclusive lock
-  keeps the test apart from every other test that holds the name, so
-  this waste often costs the most.
+- Repeated setup: the setup to share, and the setup group whose tests
+  share it safely, each starting from one state and changing only
+  what it creates.
+- A lock held where a cheaper design keeps the test or its group
+  isolated: the design, such as a clock the test injects, or a broker
+  or a record of its own, and each lock the rewrite drops. An
+  exclusive lock keeps its holder apart from every holder of the name
+  in another setup group, so this waste often costs the most.
+- A lock declared on a group's setup that only one of its tests needs:
+  the test the lock moves to. A group lock binds for the group's
+  whole run, and a test lock only while its test runs.
 - Work the outcome does not need: the devices, records, or steps to
   drop.
 - A silence of its own that a progress line or a cheaper design
   would remove, or one longer than its wait needs: the progress
   line or the design, and the silence the rewrite records, or none.
 
-Record the test as product-slow where part of its time goes to the
+Record a test as product-slow where part of its time goes to the
 product, not the test: a site in the product code the test reaches
 does work its answer does not use, such as reading every record to
 answer about one. Name the site as `path::function`, what it does,
@@ -935,15 +1008,328 @@ made, and the cheaper behavior: the site doing only the work its
 answer uses. Where the test also wastes time of its own, record the
 larger verdict: product-slow where the site's extra work costs the
 test more seconds than its own waste, and a send-back where its own
-waste costs more. A product-slow verdict is never an acceptance: the
-fix loop files a fixer for the site, keyed `perf:`, beside another
-failure of the latest whole-suite round, and once the fix is accepted
-the test gets a fresh speed read. A verdict with no such failure
-beside it goes to the intake for the next sprint.
+waste costs more. A product-slow verdict is a test's alone: a setup
+group is accepted or sent back. A product-slow verdict is never an
+acceptance: the fix loop files a fixer for the site, keyed `perf:`,
+beside another failure of the latest whole-suite round, and once the
+fix is accepted the test gets a fresh speed read. A verdict with no
+such failure beside it goes to the intake for the next sprint.
 
 Otherwise accept it. An earlier send-back never makes you accept: a
 rewrite that left a named waste goes back again, naming what the
 rewrite missed.
 ```
 
-<!-- Materialized by ok-planner v32.0.0 — suite-owned; overwritten on true-up; do not hand-edit. -->
+---
+
+### {{TEST-SUITE-RUN-CHECKS}}
+
+```
+Run five checks of the project's suite run, each in the foreground,
+against the recorded tests where the scenario list records any, under
+the budget your steps name: the plan's budget of the sprint they
+name, or, where they name no sprint, the budget the scenario list
+records. Read the recorded tests, their setup groups, and the locks
+`test_support_locks` records from `.ok-planner/bin/tests scenarios
+--json`. Read the stacks from `.ok-planner/bin/tests machine --json`,
+with `--sprint <the sprint>` where your steps name one:
+`budget_stacks`, the budget's stacks with each one's workers, and
+`stacks`, the stacks a run here uses with each one's workers. Run
+every `.ok-planner/bin/tests run` below with no `--sprint`, so the
+run records no round in a sprint's results, and with `--budget-of
+<the sprint>` where your steps name one, so the run takes its stacks,
+workers, and starts from that plan's budget. Name each check or half
+you skip, and why, where your steps report the checks.
+
+A test in no recorded setup group is a setup group of its own. A
+setup group holds group locks: the locks `test_support_locks` records
+for the file that holds its setup and teardown and for each of its
+other test support files. A test holds its own locks: its `locks` and
+the locks `test_support_locks` records for each test support file it
+lists, never its group's. A holder holds a name `exclusive` where any
+of those declares the name so.
+
+1. **Line timing.** Find two recorded tests of two setup groups where
+   the two tests, or their groups, hold one lock name, at least one
+   of them `exclusive`, and a stack among `stacks` whose budget
+   workers, in `budget_stacks`, is 2 or more. Run the two on that
+   stack, or as the end of this check says where no stack has them: `.ok-planner/bin/tests run --only <the one> <the other>
+   --stack <the stack> --workers 2 --json`. Two workers let the suite
+   command run the two side by side, and it must not. Compare a
+   setup group's span, from its first test's start to its last
+   test's end, where the shared name is a group lock, and a test's
+   own span where it is the test's own lock; with one test of each
+   group in the run, each span is that test's start and end. The
+   earlier test is the one whose line arrived first. Check both
+   halves:
+   - **The two holders did not overlap.** Where both lines carry
+     `started` and `ended`, the later test's `started` is at or after
+     the earlier test's `ended`.
+   - **Each line arrived as its test ended.** On every run, the later
+     test's `arrived` less its `seconds` is at or after the earlier
+     test's `arrived`, whether or not the lines carry `started` and
+     `ended`.
+
+   Where no stack among `stacks` has budget workers of 2 or more, as
+   on a budget of one worker or where no budget stands, run the two
+   on the first stack among `stacks` with no `--workers`:
+   `.ok-planner/bin/tests run --only <the one> <the other> --stack
+   <the stack> --json`. Skip the overlap half there, check the arrival
+   half, and name the skip: the tool refuses `--workers 2` above a
+   stack's budget workers. Where no two recorded tests of two setup
+   groups hold one lock name with at least one of them `exclusive`,
+   skip this check and name the skip.
+2. **The stack each line names.** Where `budget_stacks` names more
+   than one stack, run one recorded test on each stack among
+   `stacks`: `.ok-planner/bin/tests run --only <the test> --stack
+   <the stack> --json`. Check that each result's `reported_stack`
+   equals its `stack`, so the result line named the stack the run's
+   tests list gave its test. A result with no `reported_stack` fails
+   the check: its line named no stack, or one the run placed no test
+   on. Where `budget_stacks` names one stack, skip this check and
+   name the skip. Where the scenario list records no test, skip this
+   check, which needs a recorded test, and name the skip.
+3. **Setup run again.** Where `testing.setup` is a command, run it,
+   then run it again with every stack it readied, or that your steps
+   started, still running. Run each with `OK_PLANNER_TEST_STACKS` set
+   as `tests run` sets it: a JSON list of the stacks among `stacks`,
+   each `{"name", "start", "workers"}`, its `start` the command the
+   budget records for that stack, or `none` where no budget stands:
+   the plan's budget, `.ok-planner/bin/tests plan --sprint <the
+   sprint> --show --json`, where your steps name a sprint, and the
+   budget `.ok-planner/bin/tests scenarios --json` records otherwise.
+   Then run, on each stack among `stacks`, one recorded test that
+   needs the stack, or any recorded test where none needs it:
+   `.ok-planner/bin/tests run --only <the test> --stack <the stack>`.
+   Check that each setup run exits 0 and each test passes, so the
+   second setup left every stack ready. Where the scenario list
+   records no test, check that each setup run exits 0, skip the
+   readiness half, which needs a recorded test to pass, and name the
+   skip.
+4. **Resources setup did not create.** Where `testing.setup` is a
+   command, start one scratch resource of a kind `testing.leftovers`
+   counts, named `suite-check-<stamp>`, with `<stamp>` from `date
+   +%Y-%m-%dT%H%M%S`. Run `testing.setup` once, with
+   `OK_PLANNER_TEST_STACKS` set as in check 3, and check that it
+   exits 0, that every stack is ready, as the recorded tests of check
+   3 show when each passes again on its stack, and that the scratch
+   resource still stands. Where the scenario list records no test,
+   check that setup exits 0 and the scratch resource still stands,
+   skip the readiness half, and name the skip. Remove the scratch
+   resource on every exit, a failed check included.
+5. **One worker per setup group.** Find a recorded setup group of two
+   or more tests, lock or none, and a stack among `stacks` whose
+   budget workers, in `budget_stacks`, is 2 or more. Run two of its
+   tests on that stack: `.ok-planner/bin/tests run --only <the one>
+   <the other> --stack <the stack> --workers 2 --json`. Two workers
+   let the suite command run the two side by side, and it must not:
+   it runs a setup group on one worker of its stack, its setup once,
+   then its tests one after another, then its teardown once. Check the
+   two halves of check 1 for the two tests: they did not overlap, and
+   each line arrived as its test ended. Where no stack has budget
+   workers of 2 or more, run the two on the first stack among `stacks`
+   with no `--workers`, skip the overlap half, check the arrival half,
+   and name the skip. Where the scenario list records no setup group
+   of two or more tests, skip this check and name the skip.
+
+A check fails where a half it runs does not hold. What follows a
+failed check is your steps' own: they say it after this block.
+```
+
+---
+
+### {{TEST-SETUP-GROUP-RULE}}
+
+```
+A setup group is the tests that share one setup, run once before
+them, and one teardown, run once after them, both in one test support
+file, the group's `file`. The suite command runs a setup group on one
+worker of its stack: the setup, then the group's tests one after
+another, then the teardown. A test in no setup group is a setup group
+of its own, its setup and teardown in its own test file.
+
+Plan a setup group where tests repeat one setup, such as a sign-in, an
+account, or a stack each would start for itself. Put in one group
+only tests that start from one state and change only what each
+creates itself, so no later test of the group reads what an earlier
+one changed. A test that must change what a setup builds takes a
+setup group of its own. Where the last run gives a test's setup,
+call, and teardown seconds apart, its setup and teardown seconds are
+what a shared setup saves.
+
+Name a new setup group `group--<a short slug for the state its setup
+builds>`, an id no scenario and no other setup group takes. Each
+planner whose scenarios name a new group records it, each with the
+same file and test support: `tasks item add --pool setup_groups --key
+<id> --field id=<id> --field file=<the test support file that holds
+its setup and teardown> --field 'test_support=["<path>", ...]' --body
+"<the state the setup builds>" --task <task>`, with `[]` where the
+group has no other test support file. `tests plan` refuses one id
+recorded two ways. A setup group the scenario list records needs no
+item, save to change its file or its test support: a scenario that
+names its id joins it. You declare no group lock: the task that
+writes the group's file, a test support task or a speed pass's group
+task, records its locks.
+
+A scenario names its group with `--field setup_group=<id>` on its
+`scenarios` item. A re-plan carries the group the scenario list
+records for each scenario, save a `refactor` re-plan, which may
+regroup a story's recorded tests: it moves a test into another group
+as a `rewrite` that names the group. A `keep` or a `rewrite` that
+records no `setup_group` carries the group the scenario list records
+for it, as a `rewrite` carries its locks. Where the test of a `keep` or a
+`rewrite` the list records in a group must now change what that
+group's setup builds, record `--field setup_group=own`, which moves it
+to a setup group of its own, and a call of kind `mechanics` naming
+what it changes. A `retire` or a `gap` names no setup group.
+```
+
+---
+
+### {{TEST-PLAN-WIDE-REVIEW-PROMPT}}
+
+The task prompt for the plan-wide review: one task in test planning, filed beside the planner reviews, and one per speed pass, which the write stage files once it merges the speed planner's changes into the plan, its brief opening `speed plan <task>`. `[SPRINT PATH]` is the sprint whose tests the run plans.
+
+```
+Task prompt (profile ok-opus):
+  ## Review a sprint's test plan as a whole
+
+  {{LEAF-AGENT-RULE}}
+
+  {{READ-ONLY-REVIEWER-RULE}}
+
+  You review the plan of the sprint at [SPRINT PATH] as a
+  whole, before it is assembled for the last time and the sprint's
+  build starts. A planner review checks each planner task's items; you
+  check what no single planner's items show: the scenarios across
+  planners, the locks they carry, the setup they repeat, the setup
+  groups they form, the time controls they record, the budget of the
+  test stacks, the
+  program questions and unguarded programs, and whether the suite
+  command runs every planned test. The budget is the one a budget task
+  recorded, or, where none ran, the recorded budget the plan carries.
+
+  Where your brief opens `speed plan <task>`, the sprint's build has
+  run, and one speed planner, task <task>, read the sent-back speed
+  verdicts of one pass together and changed the plan: a rewrite of one
+  test, a setup group formed, changed, or split, or a test moved
+  between groups. The write stage merged its changes into the plan
+  before you ran. Read the plan as Read step 1 says, and in place of
+  Read steps 2 to 6 read the speed planner's changes, `tasks item list
+  --pool speed_changes --json`, the entries whose `task` is <task>,
+  and each verdict they answer, `tasks item list --pool speed --json`.
+  Apply the checks on the locks, on repeated setup, and on the setup
+  groups to the scenarios and the setup groups those changes name, and
+  record each finding with `refile=<task>`. The other checks judge
+  test planning, which ran before the build.
+
+  {{TEST-SCENARIO-DEFINITION}}
+
+  {{TEST-WASTE-RULE}}
+
+  {{TEST-SETUP-GROUP-RULE}}
+
+  ### Read
+
+  1. The plan: `.ok-planner/bin/tests plan --sprint [SPRINT PATH]
+     --show`, which lists each setup group with its file, its tests,
+     and its group locks, and `--show --json` for each scenario's
+     source, entry, test, and setup group.
+  2. The sprint whole, its `## Tests` section above all: the groups
+     the owner took, the stories it touches, and each unguarded
+     program with the owner's reason.
+  3. The program questions the run raised: `tasks item list --pool
+     questions --json`, and the plan's `questions`.
+  4. The planner task of each scenario: `tasks item list --pool
+     scenarios --json`, the entry whose `id` field is the scenario's,
+     from the latest done task that planned its story or, for a
+     runtime scenario, the latest done runtime task.
+  5. The budget: the summary's "Locks declared" and "The
+     test stacks' budget", stack by stack, the budget task that
+     recorded it, from `tasks item list --pool budget --json`, one
+     item per stack, where one ran, and each configuration file each
+     stack's sizing names, whole.
+  6. The time controls: the summary's "Time controls the plan
+     builds", and the timer each names at its site.
+  7. `testing.setup` in `.ok-planner/config.json`: the project holds
+     a seed only where it is a command that builds one, and holds
+     none where it is `null`.
+  8. The runner, in `.ok-planner/config.json`: `testing.run`, the
+     project's suite command; `testing.setup`, the command that gets
+     the test environment ready before the silence clock starts; and
+     `testing.silence`, the seconds with no result line and no output
+     after which the run stops. The summary's "Planned tests by kind
+     and setup" lists each kind and setup pair of the planned `new`
+     and `rewrite` tests with its count.
+
+  ### Check
+
+  - No two scenarios across planners check one outcome through one
+    program.
+  - The plan sorts only the legacy folders the owner took: no `legacy`
+    entry names a file outside them, save a port with sort `port` of
+    the test of a scenario that a story marked `refactor` or a refactor
+    part retires, which names that scenario's test file wherever it
+    lies. The plan records every other test file no scenario claims as
+    kept.
+  - No planned `new` or `rewrite` enters a program the plan's
+    unguarded list names or a program its questions name.
+  - Each scenario whose outcome the sprint changes is a `rewrite` to
+    the outcome the sprint states, and each scenario whose code the
+    sprint removes while its story stands is a `retire` with `gap`
+    true, each with a call.
+  - The suite command runs each kind and setup pair inside the silence
+    period: `testing.setup` gets that setup's environment ready, the
+    suite command runs a test of that kind, and the test prints a line
+    of output or its result inside every silence period. A suite
+    command that runs files under a unit runner does not run a test
+    that needs a browser, and a stack that takes a minute to start
+    belongs in `testing.setup`, outside the silence clock. Send back
+    each `new` and `rewrite` scenario of a pair the command does not
+    run, naming why: its planner plans it in a form the command runs,
+    or records a call of kind `untested` for each outcome no such form
+    reaches.
+  - Each `rewrite` carries the locks the scenario list records for its
+    scenario, and no `new` records one. No lock is one a cheaper
+    design avoids, such as a clock the test could inject or a record
+    of its own. Send back each lock a cheaper design avoids, naming
+    the design.
+  - A budget task ran where the plan holds a `new` or `rewrite` that
+    needs the stack, holds a planned setup group that needs a stack,
+    holds a setup group a `refactor` re-plan formed or changed,
+    declares a lock name no recorded test declares, or carries a work
+    item that changes a file a stack of the recorded budget names
+    under `files`.
+  - For each stack, the budget names its start command, its workers,
+    its sizing, and a handling, raise, split, or lease, for each
+    deployment-wide limit the planned tests meet on it.
+  - For each stack, its configuration gives the sizing the budget
+    names for that stack's workers, or the budget names the change the
+    preflight writes to reach it.
+  - A budget of more than one stack stands only where `testing.run`
+    and `testing.setup` read the stack fields, the tests list's stack
+    keys and `OK_PLANNER_TEST_STACKS`; otherwise it names one stack.
+  - No setup repeats across the planners' tests that one setup group
+    could serve safely, such as a sign-in or a stack each test starts
+    for itself, the tests each starting from one state and changing
+    only what it creates. Send back each test that repeats it, naming
+    the setup group the tests could share.
+  - No setup group holds a test that changes what the group's setup
+    builds, or whose changes a later test of the group reads. Send
+    back each such test, naming it for a setup group of its own.
+  - No two time control items control one timer, and each item is
+    the time control the timer at its site needs. Send back each
+    duplicate. The session files each item as a build task, a code
+    stage that builds it before the test stages run.
+
+  ### Record
+
+  Per finding: `tasks item add --pool review --key <scenario or file>
+  --field site=<scenario, file, or budget> --field refile=<the planner
+  or budget task whose item it is, or none where no task of this run filed it>
+  --field fix="<what the planner must change>" --body "<what breaks
+  which check>" --task <task>`. Close: `tasks close <task> --outcome
+  done --result "<n> findings"`.
+```
+
+<!-- Materialized by ok-planner v32.1.0 — suite-owned; overwritten on true-up; do not hand-edit. -->

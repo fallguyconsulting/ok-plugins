@@ -56,4 +56,4 @@ The block is the whole report. Present the `calls` rows to the owner and, beside
 - No agent edits a product file. The run files no fix, verify, restore, or confirm task: `/converge` fixes what the drive finds.
 - The owner-list agent writes the intake, and the session writes it once more at the close, filing one issue per call the owner vetoes.
 
-<!-- Materialized by ok-planner v32.0.0 — suite-owned; overwritten on true-up; do not hand-edit. -->
+<!-- Materialized by ok-planner v32.1.0 — suite-owned; overwritten on true-up; do not hand-edit. -->

@@ -332,7 +332,11 @@ docspec without `## Lists` does not count. A class no reference
 docspec lists is a violation, class `mechanical`: the fix drafts a
 `### New docspec` delta from the reference shape template that
 lists it, or, where a delta of the sprint dropped the class from a
-reference docspec, restores it there.
+reference docspec, restores it there. Every class a reference
+docspec lists has a line under the surface intent's `## Where each
+class is declared`. A listed class with no line is a violation,
+class `judgment`: the owner names the files that declare the class's
+members, and the fix adds the class's line by a surface intent delta.
 
 ### Claim grounding
 
@@ -726,4 +730,4 @@ Task prompt (profile ok-opus):
   [SPRINT PATH]:<its delta heading>>`.
 ```
 
-<!-- Materialized by ok-planner v32.0.0 — suite-owned; overwritten on true-up; do not hand-edit. -->
+<!-- Materialized by ok-planner v32.1.0 — suite-owned; overwritten on true-up; do not hand-edit. -->

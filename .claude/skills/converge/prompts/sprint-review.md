@@ -23,13 +23,14 @@ Write down the list of files step 2 gives. This reading is the whole reading, an
 - `completion`: one pass per group of work items that share code, up to five work items a group, with their improvements. Its files are the paths the group's outcomes cross.
 - `regression`: one pass per group of changed definitions that share users, grouped by module. Its files are the definitions' files and their users' files.
 - `alignment`: one pass over the whole sprint.
+- `bounds`: where `.ok-planner/bin/review scope --sprint [SPRINT PATH]` prints `refactor-ops`, one pass over every changed file step 2 gives. Its files are those files. Where it prints `sprint`, cut no `bounds` pass.
 
 Number the passes `sprint-1`, `sprint-2`, and on; that name is the pass's area. File each on your own profile, forked from your task:
 
     .ok-planner/bin/tasks file --role pass --prompt sprint-pass --agent ok-review --key gate --fork-of <task> --files <the pass's paths> --brief - <<'EOF'
     area: sprint-<n>
-    pass: completion | regression | alignment
-    <completion: the work items and I-ids, each with its entry point and path as path::symbol steps. regression: the changed definitions, each with its B-ids where the notes list it, and its users.>
+    pass: completion | regression | alignment | bounds
+    <completion: the work items and I-ids, each with its entry point and path as path::symbol steps. regression: the changed definitions, each with its B-ids where the notes list it, and its users. bounds: every changed file.>
     EOF
 
 ### Close, then fork
@@ -49,4 +50,4 @@ Wait for every fork to return, then run `tasks next`. Your final text is your ow
 
 [PROJECT]
 
-<!-- Materialized by ok-planner v32.0.0 — suite-owned; overwritten on true-up; do not hand-edit. -->
+<!-- Materialized by ok-planner v32.1.0 — suite-owned; overwritten on true-up; do not hand-edit. -->

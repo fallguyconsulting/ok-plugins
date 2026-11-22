@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Materialized by ok-planner v32.0.0 — suite-owned; overwritten on true-up; do not hand-edit.
-VERSION = "32.0.0"
+# Materialized by ok-planner v32.1.0 — suite-owned; overwritten on true-up; do not hand-edit.
+VERSION = "32.1.0"
 
 USAGE = """tasks: the task tracker an orchestrating session drives.
 
@@ -142,7 +142,7 @@ task before it stops. Any task files items into keyed pools.
     tasks round show [--previous] [--json]
     tasks status [--key K] [--json]
     tasks report
-    tasks render [--title T] [--sprint PATH] [--planning PATH] [--certification PATH]
+    tasks render [--title T] [--sprint PATH] [--planning PATH] [--refactor PATH] [--certification PATH]
     tasks calls
     tasks dump [--type T]
     tasks rebuild
@@ -187,16 +187,18 @@ staged, and the items filed in it. `render` prints the completion
 report's `## Stages`, from the build tasks, and its `## Calls`, the
 calls table; `--planning <run file>` adds the calls of a sprint's test
 planning run, selected by its own `calls` config and shown with ids
-`plan:<item>`, and `--certification <run file>` adds that ledger's
-calls the same way, shown with ids `cert:<item>`; neither moves the
-pointer. `calls` prints the calls table
+`plan:<item>`, `--refactor <run file>` adds the calls of the
+`/refactor-ops` run a sprint was written in the same way, shown with
+ids `refactor:<item>`, and `--certification <run file>` adds that
+ledger's calls the same way, shown with ids `cert:<item>`; none moves
+the pointer. `calls` prints the calls table
 alone: one row per call, with its id, kind, stage or role, site, and
 choice, or `None.`.
 `item count` prints the count and exits 1 when it is zero, so a shell
 loop can test a pool. A run file stored in parts, where the whole file
 is absent, reads its parts in number order, refuses a gap in the
 numbers naming the missing part, and refuses every write. A relative
---file, --planning, --certification, split, or OK_TASKS path resolves against the
+--file, --planning, --refactor, --certification, split, or OK_TASKS path resolves against the
 project root.
 
 Env: OK_TASKS names the JSONL file and overrides the pointer at
@@ -696,7 +698,8 @@ def read_frontmatter(path):
 def agent_profile(run, name):
     path = agent_file(run, name)
     if not os.path.isfile(path):
-        fail("no agent file at .claude/agents/%s.md; the front door's administration (/ok) vendors it" % name)
+        fail("no agent file at .claude/agents/%s.md; the front door's administration (/ok) vendors it, or, while a "
+             "run is mid-run, restore it from git at HEAD" % name)
     front = read_frontmatter(path)
     if not front.get("model"):
         fail("agent file .claude/agents/%s.md pins no model" % name)
@@ -1800,6 +1803,8 @@ def cmd_render(args, root):
     run.store.close()
     if args.planning:
         rows += ledger_rows(root, args.planning, "plan:")
+    if args.refactor:
+        rows += ledger_rows(root, args.refactor, "refactor:")
     if args.certification:
         rows += ledger_rows(root, args.certification, "cert:")
     print("# Completion report: %s" % (args.title or name))
@@ -2108,6 +2113,7 @@ def build_parser():
     s.add_argument("--title")
     s.add_argument("--sprint")
     s.add_argument("--planning")
+    s.add_argument("--refactor")
     s.add_argument("--certification")
     s.set_defaults(func=cmd_render)
 

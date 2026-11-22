@@ -23,12 +23,25 @@ you judge any item.
 
 Judge each `tests` item your brief names on its own, as this section
 says. Read what the items share, the story and a test file, once.
+Where your brief opens `setup group`, a speed pass's group task
+changed that setup group whole, its setup file and the member tests
+the speed planner's change named: read the group's file and every one
+of its tests whole, the tests whose files stayed as they stood
+included, before you judge any item, and judge the group's setup and
+its tests together.
 Read the `tests` item, the test it names, whole, its scenario in
 `.ok-planner/bin/tests plan --sprint [SPRINT PATH] --show`, and
 the scenario's `reach` and `waits`, which your brief also names. The
-brief also names the test's seconds from the test task's own run,
-the budget's workers, the locks the test holds, and the locks its
-test support declares. Send the test back where its
+brief also names the test's setup, call, and teardown seconds from
+the test task's own run, the stack that run ran it on and that
+stack's workers, the test locks it holds, its own and its test
+support's, held only while it runs, and its setup group, with the
+group's file, its tests, and the group locks it holds from its setup
+to its teardown, each lock with its mode and its scope. A test in no
+setup group runs as a group of its own, its setup and teardown in its
+test file. Where the test runs in a setup group, read the group's
+file whole, and judge the test and its group's setup together: the
+group's setup seconds cost every test of the group. Send the test back where its
 verdict waits on elapsed time: a sleep, a poll under a deadline, or
 any wait other than on the event, the time control, or the clock
 the scenario's `waits` names. Send it back where it checks an
@@ -38,6 +51,11 @@ test task records in the `promises` pool. Otherwise judge where its
 time goes:
 
 {{TEST-SPEED-JUDGING}}
+
+A setup group's send-back goes to a test support task on the file
+that holds its setup and teardown: record the change as a
+`test-support` item on that file, as the paragraph on a group lock
+below records one, its body the waste and the cheaper form.
 
 The brief names each change the item makes to the scenario's locks,
 with the locks before and after and each one added, and each change
@@ -62,6 +80,10 @@ Judge the test's setup and teardown against this rule:
 Send the test back, naming the part of the rule it breaks, where it
 does any of these:
 
+- It stays in a setup group and changes what the group's setup
+  built, or a later test of the group reads what it changed. Name
+  what it changes: its rewrite changes only what it creates itself,
+  or takes it out of the group with `setup_group=own`.
 - It relies on state an earlier test leaves.
 - It sets up shared state without holding that state's lock
   `exclusive`.
@@ -73,6 +95,17 @@ does any of these:
   neither a reset under the outcome's lock held `exclusive` nor a
   check for a new instance against the state it read before the
   action.
+
+Where the group's setup file declares a group lock that only this
+test of the group needs, the lock binds for the group's whole run
+where the test needs it only while it runs. Send the test back, its
+reason naming the lock its rewrite declares as its own, and record
+the change to the group's file for a test support task: `tasks item
+add --pool test-support --key <the group's file> --field path=<the
+group's file> --field scenario=<id> --field change=changed --body
+"<the lock, and that it moves to the test <id>>" --task <task>`. The
+next write stage files the test support task before the test's
+rewrite.
 
 Accept it: `tasks item set <item> --state accepted`. On accepting
 it, record each lock the item adds as a call, one per lock, for the
@@ -88,7 +121,7 @@ test task again for a test you send back.
 Where you find the test product-slow, record the verdict in the
 `speed` pool: `tasks item add --pool speed --key <id> --state
 product-slow --field scenario=<id> --field test=<test
-path>[::<test name>] --field seconds=<the seconds your brief names>
+path>[::<test name>] --field seconds=<the call seconds your brief names>
 --field site=<path::function> --field does="<what the site does>"
 --field grows="<how its cost grows>" --field cheaper="<the cheaper
 behavior>" --body "<the same, in one line>" --task <task>`. Leave
@@ -190,4 +223,4 @@ meets the test, or why the scenario's outcome stands>"`.
 accepted, product-slow | sent-back | held | rejected>; <item>: ..."`,
 naming each item your brief names.
 
-<!-- Materialized by ok-planner v32.0.0 — suite-owned; overwritten on true-up; do not hand-edit. -->
+<!-- Materialized by ok-planner v32.1.0 — suite-owned; overwritten on true-up; do not hand-edit. -->

@@ -1,6 +1,6 @@
 # ok-planner Cheatsheet
 
-Materialized by ok-planner v32.0.0. Suite-owned:
+Materialized by ok-planner v32.1.0. Suite-owned:
 overwritten wholesale on true-up (`/ok`); project-specific rules
 belong in your own files under `.claude/rules/`.
 
@@ -55,7 +55,7 @@ needs:
   intent for the public surface, changed only by applying an approved
   sprint's delta, as "The public surface" below says.
 - **`sprints/`, `doc-sprints/`, `doc-state/`, `test-state.json`,
-  `closed-records.jsonl`, `closed-issues.jsonl`, `test-plans/`,
+  `true-up-standing.json`, `refactor-ops-owed.json`, `closed-records.jsonl`, `closed-issues.jsonl`, `test-plans/`,
   `sketches/`, `discoveries/`, `history/` — records, out of context
   by default.** Do not read them to understand the project, include
   them in general exploration, or reconcile them with current code. A
@@ -63,7 +63,12 @@ needs:
   it, not otherwise. `doc-state/` holds each docspec's
   stamp, claim ledger, and worked example, which only
   `.ok-planner/bin/docs` writes. `test-state.json` holds the scenario
-  list, which only `.ok-planner/bin/tests` writes. `sketches/` is speculative future thinking (written by
+  list, which only `.ok-planner/bin/tests` writes. `true-up-standing.json`
+  holds each line of the project's prose true-up flagged by a word
+  match that the agent answered stands, which only true-up writes.
+  `refactor-ops-owed.json` names each area of the vendored guidance
+  whose change makes a `/refactor-ops` run owed: true-up writes it, and
+  the certification of a refactor-ops run clears it. `sketches/` is speculative future thinking (written by
   `/sketch`). `discoveries/` holds the corpus audit `/discover-design`
   writes, until a sprint takes it up. The closed-record ledger,
   `closed-records.jsonl`, lists each closed sprint, documentation
@@ -189,7 +194,8 @@ way, `/drive` drives every story, or a sprint's new and changed
 stories, and fixes nothing, and `/triage-issues` verifies the intake, and `/plan-docs`
 plans a documentation sprint, as "Documentation" below says. The owner
 runs `/ok-setup` to turn testing on, freeze it, or turn it off, as
-"Tests" below says.
+"Tests" below says, and `/refactor-ops` to bring the ops machinery in
+line with the testing guidance the suite carries.
 On completion, the archive step records the close in the closed-record
 ledger, then moves each artifact to its same-named folder under
 `history/` (a sprint with its `-completion` report). `/plan-docs`
@@ -425,8 +431,22 @@ each gap and each program the owner left unguarded, and carries each
 story's test stamp, the git blob id of the story's file as a plan last
 planned its scenarios; only `.ok-planner/bin/tests` writes it.
 `testing.run` in `.ok-planner/config.json` is the project's suite
-command, which runs a list of tests in one run and writes one result
-line per test as each finishes.
+command, which runs a list of setup groups and their tests in one
+run, each group on its stack, and writes one result line per test,
+with its setup, call, and teardown seconds, as each finishes.
+
+The testing standard speaks in three units. A test checks one
+scenario. A setup group is the tests that share one setup and one
+teardown, run one after another on one worker; a test that shares its
+setup with no other test is a group of its own. A stack is one test
+deployment: the budget names how many stacks run at once, and the
+tests tool places each group on a stack before the run. Locks sit at
+two levels, each for its own span: a group lock, which the group's
+setup and teardown declare, held from the setup to the teardown, and
+a test lock, which the test declares, held only while the test runs.
+A lock keeps apart only holders from two setup groups, and binds
+within its scope, per stack by default or machine-wide. A count or a
+port is never a lock.
 
 `testing.enabled` says how far every sprint tests, and the owner sets
 it with `/ok-setup`. Under `on`, every sprint plans, writes, and
@@ -435,6 +455,13 @@ existing suite and its fixers fix what the suite finds; planning makes
 no offer, and plans only the rewrites and retirements each changed
 story and each changed or removed runtime part needs. Under `off`, certification skips the suite, and the tests
 stay in the tree, unmaintained.
+
+`/refactor-ops` brings the tests and the tooling that runs them in
+line with the guidance the suite carries, and changes what the product
+does in no way: while `refactor-ops-owed.json` says a run is owed, or
+when the owner names `full`, it writes and approves a sprint of its
+own, scoped to the machinery `testing.enabled` lets a sprint change,
+and hands it to the standard execution and sprint certification.
 
 `/plan-sprint` sets each sprint's test scope, and execution plans
 each test inside it. Under `on`, the scope re-plans each tested story
@@ -472,8 +499,9 @@ find sources: it fixes the code for each failing test, reruns only the
 tests each fix reaches, and ends on a whole-suite round after the last
 change that passes, save each test that waits on an issue for a
 promise change. A test a verifier finds at fault goes to a test task.
-Each sprint also reads its slowest tests for waste, so the suite gets
-a little faster with each sprint. The sprint's archive step stamps
+Every pass of the test process looks for speed, and each sprint reads
+its slowest tests and setup groups for waste, so the suite gets a
+little faster with each sprint. The sprint's archive step stamps
 each story whose planned scenarios all have their tests written,
 kept, or retired. Where `testing.enabled` is `on` or `frozen`, the
 lint allows edits at test paths from a sprint's base file until
