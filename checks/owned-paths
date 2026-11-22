@@ -332,6 +332,8 @@ def check_planner():
          "the machine-local folder's ignore file is not rooted in the estate's .cache/"),
         ('WRITTEN_RECORD = os.path.join(CACHE_DIR, "true-up-written.json")',
          "the written record is not rooted in the estate's machine-local .cache/"),
+        ('STANDING_RECORD = os.path.join(ok_dir, "true-up-standing.json")',
+         "the standing record is not rooted in the estate"),
         ('("scripts/hooks/agent-model", ".claude/hooks/ok-agent-model"', "the subagent-model hook destination is not declared as .claude/hooks/ok-agent-model"),
         ('("scripts/hooks/subagent-batching", ".claude/hooks/ok-subagent-batching"', "the subagent-batching hook destination is not declared as .claude/hooks/ok-subagent-batching"),
         ('return os.path.join(claude_dir, "settings.json")', "the settings file is not declared as .claude/settings.json"),
@@ -392,6 +394,7 @@ def check_planner():
         "write_record": region(text, "\ndef write_record(entries):", "\ndef clear_record(", label),
         "clear_record": region(text, "\ndef clear_record():", "\ndef text_digest(", label),
         "write_written": region(text, "\ndef write_written(entries):", "\ndef untracked_edits(", label),
+        "write_standing": region(text, "\ndef write_standing(entries):", "\ndef standing_after(", label),
         "answer_write": region(text, "\ndef answer_write(answer_id, path, text):", "\ndef answer_stands(", label),
         "amend": region(text, '\nif mode == "amend":', "sys.exit(0)", label),
         "back-out": region(text, "\ndef back_out_refusal(reason):", '\nif mode == "diagnose":', label),
@@ -443,7 +446,8 @@ def check_planner():
         "filing_steps": region(text, "\ndef filing_steps(plan):", "\nCATALOG_TOC_SRC = ", label),
     }
     for name, needle in (
-        ("live sprints", 'folder = os.path.join(ok_dir, "sprints")'),
+        ("live sprints", 'SPRINTS_DIR = os.path.join(ok_dir, "sprints")'),
+        ("live documentation sprints", 'DOC_SPRINTS_DIR = os.path.join(ok_dir, "doc-sprints")'),
         ("retired story sections", 'STORY_FILES = os.path.join(ok_dir, "design", "stories", "*.md")'),
         ("the falsifier concept", 'FALSIFIER_CONCEPT = os.path.join(ok_dir, "design", "concepts", "falsifier.md")'),
         ("retired decision sections", 'DECISION_FILES = os.path.join(ok_dir, "design", "decisions", "*.md")'),
@@ -576,7 +580,7 @@ def check_planner():
         "archive": every, "archive_copy": every,
         "write_owner": first,
         "write_text": first, "write_settings": first, "write_file": first,
-        "answer_write": second,
+        "answer_write": second, "write_standing": first,
     }, {
         "remove_files": {
             "dropped, None": ("removal",),
@@ -602,6 +606,7 @@ def check_planner():
             "ANSWER_RECORD": ("write_record",),
             "CACHE_IGNORE": ("write_record", "write_written"),
             "WRITTEN_RECORD": ("write_written",),
+            "STANDING_RECORD": ("write_standing",),
             "LEAN_RECORD": ("materialize",),
         },
         "write_text": {
@@ -612,6 +617,7 @@ def check_planner():
         "write_settings": {"path": ("wire-hooks", "wire-env")},
         "write_file": {"path": ("materialize",)},
         "answer_write": {"target_path": ("resolve",), "target": ("amend",)},
+        "write_standing": {"updated": ("resolve",)},
     }, regions)
     check_git_helper(label, text, "git_lines", python_verb)
     for m in re.finditer(r"json\.dump\(", text):

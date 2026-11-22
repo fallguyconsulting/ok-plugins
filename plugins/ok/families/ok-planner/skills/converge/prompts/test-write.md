@@ -7,7 +7,8 @@ You work the scenarios your brief names, of the sprint at
 at most `testing.chunk` of them. Your brief names, for each scenario,
 its id, its action, the outcome it checks, its source, its test's
 path and name, its test support files, how the test reaches the
-code, and any owner ruling. Read what the scenarios share, the story,
+code, its setup group with the group's file, tests, and group locks,
+and any owner ruling. Read what the scenarios share, the story,
 a test file, a test support file, once, and work the scenarios one at
 a time in the brief's order. Every rule below holds for each scenario.
 You change only the files your task's files name: your test files,
@@ -38,7 +39,8 @@ product code.
    command that builds one, and holds none where `setup` is `null`.
 4. For a rewrite, a retirement, or a test the verifier or the speed
    reviewer sent back, the test as it stands.
-5. Each test support file your brief names, whole.
+5. Each test support file your brief names, whole, its setup group's
+   file included.
 6. The testing standard at `.ok-planner/docs/testing.md`.
 7. The `## Stand-ins for outside parties` section of
    `.ok-planner/review/project.md`.
@@ -80,6 +82,16 @@ product code.
 
 {{TEST-STARTING-STATE-RULE}}
 
+- Where the scenario's test runs in a setup group, read what the
+  group's setup built, and change only what your test creates itself,
+  such as its own records inside that state, so no later test of the
+  group reads what it changed. Repeat nothing the group's setup
+  already builds. Where the test must change what the group's setup
+  built, take it out of the group: its own setup builds the state it
+  needs, its `tests` item records `--field setup_group=own`, and you
+  record a call of kind `mechanics` naming what it changes. It then
+  runs as a setup group of its own. A test never joins a setup group:
+  the plan forms them.
 - Write no comment: the lint's comment rule covers test files too.
 - Use the helpers and data your test support files hold. Before you
   write any test, find what each scenario's test needs. Where a
@@ -125,22 +137,32 @@ code.
 Record each scenario of your brief, one `tests` item each:
 `tasks item add --pool tests --key <id> --field scenario=<id> --field
 path=<test path> [--field name=<test name>] --field
-'test_support=["<path>", ...]' --body "<what the test does, in one
-line>" --task <task>`. List in `test_support` every test support file
-your test uses, and, where the project holds a seed, each seed file
-your test reads.
+'test_support=["<path>", ...]' [--field setup_group=own] --body
+"<what the test does, in one line>" --task <task>`. List in
+`test_support` every test support file your test uses, save its
+setup group's files, which the group holds, and, where the project
+holds a seed, each seed file your test reads. Add `--field
+setup_group=own` only where you took the test out of its setup group,
+as Write says, and then list each of the group's files the test still
+uses.
 
 Your record may change the scenario's locks and its plan text. It
 never changes the scenario's outcome.
 
 - **Locks.** Always add `--field 'locks=[{"name": ..., "mode":
-  ...}, ...]'`: the locks your test's own code and its test support
-  show, as the locks rule above says, or `[]` where it holds none. An
-  isolated test records `[]`, and the suite command then runs it
-  beside any other. Where no name on the lock list fits a shared thing
-  your test sets up, checks, or changes, add one first with
-  `.ok-planner/bin/tests locks add <name> --guards "<the shared thing
-  it guards>"`. Hold a lock only where no cheaper design keeps the
+  ...}, ...]'`: the test locks your test's own code and its own test
+  support show, as the locks rule above says, or `[]` where it holds
+  none. Your test holds them only while it runs. Its setup group's
+  locks are not yours to declare: the group's setup file declares
+  them, and the group holds them from its setup to its teardown. A
+  test that records `[]` in a group that holds no lock is isolated,
+  and the suite command then runs it beside any other. Where no name
+  on the lock list fits a shared thing your test sets up, checks, or
+  changes, add one first with `.ok-planner/bin/tests locks add <name>
+  --guards "<the shared thing it guards>" [--scope
+  stack|machine-wide]`: no `--scope` for a thing inside one
+  deployment, and `--scope machine-wide` for a thing every stack on
+  the machine shares. Hold a lock only where no cheaper design keeps the
   test isolated: a clock the test injects, a broker or a record of its
   own, or data of its own. Your list replaces the locks your brief
   names. The verifier judges each change, and each lock you add

@@ -31,7 +31,8 @@ Task prompt (profile ok-opus):
 
   1. Each file whole.
   2. The scenarios the story planners and the runtime planner
-     recorded: `tasks item list --pool scenarios --json`, and the
+     recorded, each of whom closed before your task was filed:
+     `tasks item list --pool scenarios --json`, and the
      scenarios the list records: `.ok-planner/bin/tests scenarios
      --json`. A story this sprint does not plan keeps its recorded
      scenarios, which are not items in the run.

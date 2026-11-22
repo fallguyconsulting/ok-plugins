@@ -7,7 +7,9 @@ decision: test-support-written-before-tests
 ## Choice
 
 A sprint's test stages write each test support file its planned tests
-name in a test support task of its own. The test support task's brief
+and their setup groups name, each group's setup and teardown included
+(see also: setup-groups-share-one-setup), in a test support task of
+its own. The test support task's brief
 carries every scenario that names the file, with the outcome the
 scenario checks and how its test reaches the code, and the task writes
 every helper those tests need. Each filing of the write stage is a

@@ -2,32 +2,40 @@
 decision: tests-isolated-unless-declared
 ---
 
-# A test is isolated unless it declares a lock on a shared thing
+# A test is isolated unless it or its setup group holds a lock on a shared thing
 
 ## Choice
 
-A test is isolated by default: it touches only state it created and
-named, and it may run beside any other test. A test that sets up,
-checks, or changes a shared thing declares `locks`: each a name from
-the project's lock list (see also: locks-named-from-a-project-list)
-with a mode, `exclusive` or `shared`. Two tests may run at the same
-time unless they hold the same lock name and at least one of them
-holds it `exclusive`. How the suite command starts a test under its
-locks is a decision of its own (see also:
-project-owns-its-suite-command).
+A test is isolated by default: it touches only state it or its setup
+group created and named, and it may run beside any other test (see
+also: setup-groups-share-one-setup). Code that sets up, checks, or
+changes a shared thing declares `locks`: each a name from the
+project's lock list (see also: locks-named-from-a-project-list) with a
+mode, `exclusive` or `shared`. Locks sit at two levels, each for its
+own span. A lock that a setup group's setup and teardown declare is
+held by the setup group from its setup to its teardown. A lock a test
+declares is held by that test alone, only while the test runs. A
+test holds its own setup group's locks through the group, so a lock
+name keeps apart only holders from two different setup groups: two
+such holders may run at the same time unless they hold the same lock
+name and at least one of them holds it `exclusive`, and a lock binds
+within its scope (see also: locks-scoped-per-stack-or-machine-wide).
+How the suite command starts a group and a test under their locks is
+a decision of its own (see also: project-owns-its-suite-command).
 
-A test that sets up or checks a shared thing holds its lock
-`exclusive`. A test that only changes it, and does not care what
-other changers do, holds it `shared`. The tests that watch a
-deployment-wide notice hold the notice's lock exclusive, and the
-tests that raise the notice hold it shared, so the raisers run side
+A test or a setup that sets up or checks a shared thing declares its
+lock `exclusive`. One that only changes it, and does not care what
+other changers do, declares it `shared`. The tests that watch a
+deployment-wide notice declare the notice's lock exclusive, and the
+tests that raise the notice declare it shared, so the raisers run side
 by side and only the watchers run apart from them.
 
-A test support file may declare locks, and every test that lists the
-file as its test support takes them. Where a test and its test
-support declare one name, the test holds it exclusive where either
-declares it exclusive. The scenario list records each test's locks
-and each test support file's locks (see also:
+A test support file may declare locks. A setup group whose setup lists
+the file holds them as group locks, and a test that lists the file
+holds them as its own. Where one holder and its test support declare
+one name, the holder holds it exclusive where either declares it
+exclusive. The scenario list records each test's locks and each test
+support file's locks, a group's setup included (see also:
 scenario-list-decided-once). Which locks a writer declares up front,
 and how the rest are added, is a decision of its own (see also:
 locks-grow-from-observed-failures).
@@ -46,8 +54,12 @@ grew from 49 tests to 870, with a median of 21 entries, and two tests
 that watch a deployment-wide page notice still failed, since only
 about 500 more `reads` entries would have kept the tests that raise it
 apart from them. A declaration on a test support file covers every
-test that calls its helper, so the helper that applies a formation
-declares once what every caller takes.
+holder that calls its helper, so the helper that applies a formation
+declares once what every caller takes. A group's setup builds state
+that stands from the setup to the teardown, so a lock its setup
+declares binds for that span. A lock one test needs binds only while
+that test runs, so it keeps no other holder waiting while the test's
+siblings run.
 
 ## Alternatives
 
@@ -55,9 +67,10 @@ declares once what every caller takes.
   run two tests apart where one changes what the other changes or
   reads: a test that watches an outcome needs a `reads` entry against
   every test that can cause it.
-- Group the tests that share a changed resource, and run the groups
-  by a schedule form the project records: a group runs its tests one
-  after another on one worker, whatever each test cares about.
+- Group the tests that change one shared resource, and let the group
+  keep them apart in place of a lock: every changer of the resource
+  runs one after another on one worker, whatever each test cares
+  about.
 - Run every test one after another: nothing to declare, and about
   three times the wall time of a round on a suite of a thousand tests.
 - Derive each test's reads from what it contacts during a run: a
@@ -71,6 +84,12 @@ declares once what every caller takes.
   disruptive test alone.
 - Each project works out isolation for itself: every project meets the
   same failures under its first parallel run.
-- Locks declared on each test alone: every test that calls a shared
-  helper repeats the helper's declaration, and one that forgets runs
-  beside a test it disturbs.
+- Locks declared on each test alone, with none on test support: every
+  test that calls a shared helper repeats the helper's declaration,
+  and one that forgets runs beside a test it disturbs.
+- Each setup group holds every lock its tests declare, for its whole
+  span: a lock one test needs keeps every other holder of the name off
+  the stack while the test's siblings run.
+- Each test holds every lock, its group's setup's included: a lock on
+  the state the setup built ends at the test's own end while that
+  state still stands for the next test.

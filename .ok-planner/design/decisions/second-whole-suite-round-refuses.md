@@ -21,4 +21,4 @@ refuses at once and names the run to wait for.
 - A second whole-suite round waits for the first: the caller's session
   holds for a whole round to run what that round already runs.
 - Two whole-suite rounds run side by side: the second repeats the
-  first's work and doubles the load on the shared test stack.
+  first's work and doubles the load on the test stacks.

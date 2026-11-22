@@ -2,32 +2,36 @@
 decision: suite-contracts-checked-before-a-round
 ---
 
-# The preflight and `/ok-setup`'s runner check run three checks of the suite run
+# The preflight and `/ok-setup`'s runner check run four checks of the suite run
 
 ## Choice
 
 The sprint's preflight (see also: test-stack-budgeted-as-one-resource)
 and `/ok-setup`'s runner check (see also: testing-set-up-by-its-own-verb)
-each run three checks of the project's suite run, wherever each of
-them runs: the preflight only in a sprint that changes the test
-stack's budget, or whose recorded budget no preflight has yet passed,
-and the runner check whenever `/ok-setup` runs it.
-They run the suite command over two recorded tests that hold one lock
-name, at least one of them exclusive, and check that the two did not
-run at the same time and that each test's result line arrives as that
-test ends (see also: project-owns-its-suite-command); a project whose
-recorded tests hold no such pair skips this check. They run
-`testing.setup` twice in a row on a running test stack, and check that
-the second run leaves the stack ready. They run `testing.setup` once
+each run four checks of the project's suite run, wherever each of
+them runs: the preflight wherever the budget's rule runs it, and the
+runner check whenever `/ok-setup` runs it.
+They run the suite command over two recorded tests of two setup
+groups placed on one stack, where the tests or their groups hold one
+lock name, at least one of them exclusive, and check that the two
+holders did not run at the same time and that each test's result line
+arrives as that test ends (see also: project-owns-its-suite-command);
+a project whose recorded tests and setup groups hold no such pair
+skips this check. Where the budget names more than one stack, they
+run one recorded test on each stack and check that each test's result
+line names the stack the run's tests list gave it. The run's tests
+list is the file the tests tool writes for the suite command. They run
+`testing.setup` twice in a row on running test stacks, and check that
+the second run leaves every stack ready. They run `testing.setup` once
 beside a scratch resource it did not create, and check that it readies
-the stack and leaves that resource standing.
+the stacks and leaves that resource standing.
 
-Each setup check proves the stack ready by passing a recorded test.
-Where the scenario list records no test, both sites run setup twice
-and check that each run exits 0, and run setup beside a scratch
+Each setup check proves the stacks ready by passing a recorded test on
+each. Where the scenario list records no test, both sites run setup
+twice and check that each run exits 0, and run setup beside a scratch
 resource and check that it exits 0 and that the resource still
-stands. Each site skips only the readiness half, which needs a
-recorded test to pass, and says so in one line.
+stands. Each site skips only the readiness half and the stack check,
+which need a recorded test to pass, and says so in one line.
 
 ## Rationale
 
@@ -40,13 +44,17 @@ which tests ran at the same time, a setup run again re-created a
 running stack and cut a container off its network, and a setup that
 met two containers the owner had started on the same network stopped
 the run for over an hour. Where the preflight or the runner check
-runs, two tests and two setups run against the stack find each of
+runs, a few tests and two setups run against the stacks find each of
 these faults at a cost of minutes, before a whole-suite round meets
-it. A project's first tested sprint runs its preflight before any
-test task records a test. A setup that fails on its second run, or
-that stops resources the owner started, is a fault that project meets
-then, so both sites run the setup halves that need no test, and the
-two sites keep one set of checks.
+it. A suite command that runs a group on a stack other than the one
+the run's tests list gave it would run, unchecked, two holders of one
+per-stack lock together on one stack, so a line per stack that names
+the list's stack finds that command before a round does. A project's first tested
+sprint runs its preflight before any test task records a test. A setup
+that fails on its second run, or that stops resources the owner
+started, is a fault that project meets then, so both sites run the
+setup halves that need no test, and the two sites keep one set of
+checks.
 
 ## Alternatives
 

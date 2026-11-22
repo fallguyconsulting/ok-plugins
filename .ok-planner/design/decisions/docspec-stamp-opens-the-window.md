@@ -35,6 +35,15 @@ apart from the docspec and written only by the documentation sprint's
 tool. The tool removes a retired docspec's run state once a
 documentation sprint has passed the files it left.
 
+The tool stamps each docspec at the documentation sprint's closing
+commit, or at the commit the sprint was planned at where a commit
+after the plan bears on the docspec's claims. It writes the stamps
+before it records the sprint's close, so a stop between the two
+leaves a rerun. A rerun reads each docspec's run state as the first
+pass left it. Where the first pass stamped the planned commit only
+for a claim it then dropped, the rerun finds nothing after the plan
+that bears on the docspec, and stamps the closing commit.
+
 ## Rationale
 
 The stamp turns "which documentation is behind" into a git question
@@ -52,6 +61,12 @@ so finding the files it left needs no record beyond the stamp and git,
 and a documentation sprint stays the one writer of documentation. The
 cost is that planning reads a retired docspec from git as it stood at
 its stamp.
+
+A rerun that stamps the closing commit checks every claim the first
+pass would have checked: no claim left in the ledger rests on a file
+a commit after the plan changed, so the documentation did pass the
+sprint at the closing commit. Only the stamp differs, and that
+docspec's next window opens later.
 
 ## Alternatives
 
@@ -73,3 +88,13 @@ its stamp.
   rewrites.
 - No stamp; each run rereads every docspec's documentation — nothing
   to keep, and every run pays for the whole documentation.
+- Record in each docspec's run state the documentation sprint that
+  last stamped it, and have a rerun keep that sprint's stamp: an
+  identical stamp, at the price of a new field in every docspec's run
+  state for a rare stop that loses no check.
+- Have a rerun read each docspec's run state as the closing commit
+  holds it: one git read per docspec on every stamp, and the stamp
+  relies on the owner committing before stamping.
+- Write every docspec's run state and the close record in one atomic
+  step: several files still take several renames, so a stop inside
+  the step still needs a rerun.

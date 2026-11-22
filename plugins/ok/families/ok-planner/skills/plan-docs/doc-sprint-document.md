@@ -73,11 +73,14 @@ is cut. No code changes in this run but doc comments.
    whole. `docs complete` loads the other three, so where the `ls`
    reports one missing, no command can print `DOCS STOPPED`: write the
    stop record naming each missing tool and saying that the front
-   door's administration (`/ok`) materializes it, then stop without
+   door's administration (`/ok`) materializes it, or, where the base
+   file named below stands, that the run is mid-run, so `/ok`
+   refuses, and the owner restores it from git at HEAD, then stop without
    running `docs complete`. That `ls` output meets the goal's
    condition, and the stop is no success. Then check
    the profile `ok-opus` under `.claude/agents/`: a missing one is
-   `/ok`'s to materialize too, so stop and say so. Then run
+   `/ok`'s to materialize too, so stop and say so, or, where the base
+   file stands, say to restore the profile from git at HEAD. Then run
    `.ok-planner/bin/docs start --sprint <this file's path>` and show
    its output whole. Where it exits 2, a product commit made after the
    plan bears on a planned docspec with a change the plan did not
@@ -167,6 +170,14 @@ is cut. No code changes in this run but doc comments.
    highest `<round>` the keys of the run's `check` and `fix` tasks
    hold, as `tasks report` lists them: each task it files from there
    counts from the round after it.
+
+   Where a docspec whose Where starts `in code:` names a `## Generator`
+   command has no file in any round 1 checker task, because it holds
+   no item or only `drop` items, file one more round 1 checker task
+   for it alone with the other round 1 checker tasks, before their
+   drain: it holds no file, and its brief names the docspec and says
+   to run its `## Generator` command. That task is the docspec's first
+   checker task in round 1.
 
    Where a docspec's `## Generator` says its output is committed, file
    one writer task once the loop ends: `tasks file --role write

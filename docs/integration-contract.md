@@ -108,9 +108,9 @@ improvising:
 - **The true-up core: `admin/true-up`.** Executable and
   deterministic. Modes: `diagnose` (read-only: it prints the plan, the
   input questions, and the wiring blocks, writing nothing; it exits 0
-  when clean, 1 while the plan holds a step or wiring is pending, and
-  3 when its only findings are input questions; missing hook wiring is
-  drift), true-up (the default: it applies a plan that holds no
+  when clean, 1 while the plan holds a step or wiring is pending, 3
+  when its only findings are input questions, and 4 when a sprint or
+  documentation sprint is mid-run; missing hook wiring is drift), true-up (the default: it applies a plan that holds no
   destructive step, and refuses, writing nothing, where the plan holds
   one), `--go-ahead <plan id> [--drafts <dir>]` (it applies the plan
   diagnose printed under that id, on the owner's go-ahead),
@@ -127,7 +127,13 @@ improvising:
   read-only check of a port range the owner names, writing nothing).
   `wire-hooks`, `wire-env`, and the `settings:` question's `resolve`
   are the ONLY paths that write `.claude/settings.json`, save the
-  repoint of a retired script's path the ownership rule names. True-up
+  repoint of a retired script's path the ownership rule names. While a
+  sprint or a documentation sprint is mid-run, from the moment its
+  execution writes the base file beside it until the run is done,
+  `diagnose` and every mode that writes refuse: each writes nothing,
+  names each such sprint, and exits 4, and the front door reports the
+  project as staying on its stamped version until each run is done.
+  `show`, `check-range`, and `help` still run. True-up
   is an idempotent installer: it materializes a missing presence the
   same way it repairs a drifted one, and a compliant project's plan
   holds no step.
@@ -178,7 +184,15 @@ improvising:
   diagnose would. `resolve` and `amend` keep the bytes each write
   replaced in the machine-local answer record,
   `.ok-planner/.cache/true-up-answers.json`, which each applied plan
-  clears and `back-out` reads. A draft changes only what its question names and
+  clears and `back-out` reads. A `hint:` block, marked by a `Hint:`
+  line, lists lines of the project's prose the core flags by a word
+  match alone; the agent running the front door answers it itself,
+  without asking the owner, through `resolve`, rewording each stale
+  line and letting each correct line stand, and the report names each
+  answer. A retired path or key keeps forcing a change. The core
+  records each line that stands, keyed to its text, in the committed
+  standing record, `.ok-planner/true-up-standing.json`, and flags it
+  again only once its text changes. A draft changes only what its question names and
   keeps every other line and entry as it stands. A question for a
   project rule file the suite now carries (`rule-file:`) drafts a new,
   shorter project rule file holding only the project's own facts and
@@ -504,7 +518,9 @@ whatever project it is run in.
   state at `.ok-planner/doc-state/`, written only through
   `.ok-planner/bin/docs`; the scenario list at
   `.ok-planner/test-state.json`, written only through
-  `.ok-planner/bin/tests`;
+  `.ok-planner/bin/tests`; the standing record at
+  `.ok-planner/true-up-standing.json`, written only by the true-up
+  core's `resolve`;
   the surface intent at `.ok-planner/surface/surface.md`; the standards at
   `.ok-planner/docs/{events,technical-writing}.md`; the review estate at
   `.ok-planner/review/` (the directory note and `catalog/` suite-owned,

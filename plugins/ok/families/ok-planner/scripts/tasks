@@ -699,7 +699,8 @@ def read_frontmatter(path):
 def agent_profile(run, name):
     path = agent_file(run, name)
     if not os.path.isfile(path):
-        fail("no agent file at .claude/agents/%s.md; the front door's administration (/ok) vendors it" % name)
+        fail("no agent file at .claude/agents/%s.md; the front door's administration (/ok) vendors it, or, while a "
+             "run is mid-run, restore it from git at HEAD" % name)
     front = read_frontmatter(path)
     if not front.get("model"):
         fail("agent file .claude/agents/%s.md pins no model" % name)

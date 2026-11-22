@@ -65,7 +65,9 @@ Task prompt (profile ok-opus):
   2. The scenarios the list records for it: `.ok-planner/bin/tests
      scenarios --json`, the entries whose source is `story:<slug>`,
      and its test stamp, the blob id under `stamps`. Read each
-     recorded scenario's test whole.
+     recorded scenario's test whole, and the setup group each names:
+     under `setup_groups`, the group's file, its test support, and its
+     tests. Read each group's file whole.
   3. How the story changed since a plan last planned it. Where it has
      a test stamp, read the planned version with `git cat-file -p
      <the stamp>`, and compare it with the story from step 1. Every
@@ -76,8 +78,9 @@ Task prompt (profile ok-opus):
      **Tested stories** list names the story. The notes say what the
      code will do once built.
   5. The last run of the suite, where your brief names one: each
-     recorded scenario's pass or failure, its output tail, and its
-     seconds, setup and teardown included.
+     recorded scenario's pass or failure, its output tail, its setup
+     group, and its setup, call, and teardown seconds, where its line
+     gives them apart, else its seconds in all.
   6. The runner, in `.ok-planner/config.json`: `testing.run`, the
      project's suite command, which runs a list of tests in one run;
      `testing.named`, whether it runs a test by its name inside its
@@ -166,6 +169,8 @@ Task prompt (profile ok-opus):
 
   {{TEST-LOCKS-RULE}}
 
+  {{TEST-SETUP-GROUP-RULE}}
+
   {{TEST-REVISION-RULE}}
 
   ### Record
@@ -179,7 +184,8 @@ Task prompt (profile ok-opus):
   Per scenario: `tasks item add --pool scenarios --key <slug> --field
   id=<id> --field source=story:<slug> --field action=<action> [--field
   path=<test path>] [--field name=<test name>] [--field
-  'test_support=["<path>", ...]'] [--field entry=<the program's path>]
+  'test_support=["<path>", ...]'] [--field setup_group=<its setup
+  group's id, or own>] [--field entry=<the program's path>]
   [--field kind=<such as unit, cli, browser, stack>] [--field
   setup="<such as a scratch folder, a running stack, a browser>"]
   [--field 'locks=[{"name": ..., "mode": ...}, ...]', on a rewrite
@@ -193,6 +199,8 @@ Task prompt (profile ok-opus):
   your own: a `new` records no `locks`, and a `rewrite` records the
   locks the scenario list records for it, none where it records none.
   A `keep` needs no path: the list records it.
+
+  Per setup group, the item the setup group rule above names.
 
   Per time control item: `tasks item add --pool controls --key
   control--<slug> --field id=control--<slug> --field story=<slug>

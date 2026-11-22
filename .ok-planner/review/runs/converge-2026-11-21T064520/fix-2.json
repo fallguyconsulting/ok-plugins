@@ -1,0 +1,157 @@
+{
+ "files": {
+  ".ok-planner/review/project.md": {
+   "blob": "e9da6993267a0258fecccebe0da829f472dcae3e",
+   "hash": "047aed00a95904352a206a1a5242e6ef219ca1b9d7681f7cc73d88c7ee8d63ca"
+  },
+  "checks/owned-paths": {
+   "blob": "6fe2ddaa8af561ceb52b0fdcc49fa75649de5ddd",
+   "hash": "f48d9b1e23b24a5aebe2d98f9557d3d8a39618db3804634facdd63285d989438"
+  },
+  "docs/integration-contract.md": {
+   "blob": "c176902cc85740a6a9862a333826b9899b491654",
+   "hash": "86662839c540449aa17a224ce3a00f7d4091b061ce75c4068c66d81f7b7af3cf"
+  },
+  "plugins/ok/CLAUDE.md": {
+   "blob": "111277a81ef0227e5ddfaff9152eff1d1e3efd81",
+   "hash": "983ecb6a7e93fa913df7493b81866b0f949153baaaa2afe2fc32dbf55f1ef2ff"
+  },
+  "plugins/ok/families/ok-planner/CLAUDE.md": {
+   "blob": "b4cc1d793e8c60fc0ce5dabbc44dea2c09c7f58b",
+   "hash": "e64d542803d96fe4c28f65fb6f4864f9ddae15d1b8cbd196765e5ae6fbfceb92"
+  },
+  "plugins/ok/families/ok-planner/admin/ADMINISTRATION.md": {
+   "blob": "bf6dd462883af4cfd58b634bcb4001220599cae1",
+   "hash": "bbf8e3bb332848cb1ffc3453636dc9a4dcf5729e2227694b6fbbac1307eec5ce"
+  },
+  "plugins/ok/families/ok-planner/admin/retired-boilerplate.json": {
+   "blob": "b5a7e9e5eb613577b773c49e35a504be8a550e7b",
+   "hash": "01ece739019329b6ed94f09a5521ab6ef68297b57ea53c5501d3d27477ce1d90"
+  },
+  "plugins/ok/families/ok-planner/admin/retired-doc-sprint-boilerplate.json": {
+   "blob": "dae62f162de94d8e96251ae906ceee825041e86a",
+   "hash": "4ce71c142be10d00205374d096091d4b64fbe93553e355b1ae60a77dec3b121f"
+  },
+  "plugins/ok/families/ok-planner/admin/true-up": {
+   "blob": "92264f48ab5c24d602e68feec8edabaf172230a8",
+   "hash": "dccafd82eb262f71a4c49b686bf5d58144f79b3b971504a26397d73e5ee346e7"
+  },
+  "plugins/ok/families/ok-planner/docs/plumbline-cheatsheet.md": {
+   "blob": "488cb7af73724f0230babd1132dc3769c995304e",
+   "hash": "c771696252cde5d179b49bda66f27f9411536233f6d3167120762a84d204439d"
+  },
+  "plugins/ok/families/ok-planner/docs/testing.md": {
+   "blob": "bcb27bbe77fe59447692aa4bba8e49a1575dab55",
+   "hash": "f755919fa61369e4dd33daffb3e469c0e6771a1912dd6df1a3502e2a698a4491"
+  },
+  "plugins/ok/families/ok-planner/scripts/docs": {
+   "blob": "9d74c9ed794e8ae5b193e50fe1aa2425858ab3f4",
+   "hash": "d63de2722e9767e0ce2bdf0680e04cb28e6898b7b0f88c211a0c4a084e9402a3"
+  },
+  "plugins/ok/families/ok-planner/scripts/ok-planner-CLAUDE.md": {
+   "blob": "d484ca43e89723516ec3342489af38cefbbab050",
+   "hash": "5395ee1cfef06358f3632e319fe1c689978e19a337efc371348671b1ec1adc79"
+  },
+  "plugins/ok/families/ok-planner/scripts/ok-planner-cheatsheet.md": {
+   "blob": "20979601aa051f0ac823cfd559cd0b65573369e4",
+   "hash": "c38cde40c6a4f974d6a8ecffe2cb1e5c187939e575d28d7c4ec217b29bc693d7"
+  },
+  "plugins/ok/families/ok-planner/scripts/review": {
+   "blob": "9c798a66efd7d3c5d7049a43f67bd11cc2838c8f",
+   "hash": "bb7924a84338fab6af973c747e816dba52f88cfe79ef160bea094d6dee109d7a"
+  },
+  "plugins/ok/families/ok-planner/scripts/tasks": {
+   "blob": "8e2e3f67456cd240d9ca8bba10ac88fa4709f51a",
+   "hash": "a12878bf4dab3070ce94545882012803d6e4d25c0fda28f93ef4e7aee885505a"
+  },
+  "plugins/ok/families/ok-planner/scripts/tests": {
+   "blob": "5e1d29156cf599901f2eeff2524838d52f8f88bb",
+   "hash": "290feccc4ba98deee45e430a96b7aa4539da8e83aa201175a6aca152e20becbf"
+  },
+  "plugins/ok/families/ok-planner/skills/_shared/design-doc-compliance-reviewer.md": {
+   "blob": "e312cf653543b083b647004227b69d7d57dfa086",
+   "hash": "604d1be96f1f6b405e27325418691f66ee13014f6cb1eef48aaa7ddb143fa760"
+  },
+  "plugins/ok/families/ok-planner/skills/_sprint/shared.md": {
+   "blob": "dea1768208cb569736506e2e70d17139b49f9d9e",
+   "hash": "58acfb63a0e273aacbbbc06a935832d5b82231bf6b73f9be4cca3f6381583762"
+  },
+  "plugins/ok/families/ok-planner/skills/converge/SKILL.md": {
+   "blob": "f14d5223a7d506b86597a6eab68b6fd2397bbeff",
+   "hash": "19e5c5eb7a8195e628928a69fa0e45a420befbd3d27238bc25a29c0099c4f044"
+  },
+  "plugins/ok/families/ok-planner/skills/converge/prompts/fix.md": {
+   "blob": "102ecd2891c1c8bf564fd00f7f7d9b318fb13b55",
+   "hash": "90ef37c9ae85c870fffd30b8dbb4b6748521dd4aea05cae4e45b8d933c938a64"
+  },
+  "plugins/ok/families/ok-planner/skills/converge/prompts/merge.md": {
+   "blob": "675ad34010b3eedbf81f0eaf35224fa2f8890486",
+   "hash": "4a2522d1280905b1726b0d43879c222e563976ff7a9a8abf9a0d310af916094d"
+  },
+  "plugins/ok/families/ok-planner/skills/converge/prompts/owner-list.md": {
+   "blob": "e174c43b2c22e0fb146c3b5af473ee11eab12080",
+   "hash": "5ed2173ed7da0d324fe6a6c9407b7dff5ba77233683d320ce9fb33f5104ed21f"
+  },
+  "plugins/ok/families/ok-planner/skills/converge/prompts/test-preflight.md": {
+   "blob": "c3242595296378d17a7c1bb5098e8ac2248feea3",
+   "hash": "7a333cbdd53c3777b5b1c18480d799bd1cfd123de813e5712ab7d7ed411ad301"
+  },
+  "plugins/ok/families/ok-planner/skills/converge/prompts/test-speed.md": {
+   "blob": "c1a662226cedf2179a219c13e8464fb9745f2c48",
+   "hash": "91cd88a09b421ecee0ff542182cd7460976d98b0e34e413610b1b3e10ee477e7"
+  },
+  "plugins/ok/families/ok-planner/skills/converge/prompts/test-support.md": {
+   "blob": "f8334a79068d66c2a69b7bb92ea080f317d1f362",
+   "hash": "2f82aeb8d651af70dfa5e5b98df4f73603391c6c4573049368109161505615b2"
+  },
+  "plugins/ok/families/ok-planner/skills/converge/prompts/test-verify.md": {
+   "blob": "39b6b10fca2f34ea3f385d1c79475a480a7ef91d",
+   "hash": "a2b5ae7ac8639da7d5bf6084e35d03aa170b8ac9b81b96105ae35762e4088653"
+  },
+  "plugins/ok/families/ok-planner/skills/converge/prompts/test-write.md": {
+   "blob": "a3354deb524eba4e079743ef215ac270a71d799d",
+   "hash": "20ba28b9592bfd1dfee5c9d833f0e4d770a73ff7dabbcd6fc5cea7732941dd92"
+  },
+  "plugins/ok/families/ok-planner/skills/converge/prompts/verify.md": {
+   "blob": "b8376b7eaa7821927f8b3e702702edf21ea6f938",
+   "hash": "1a56d0882033af426733ed35f8680c1615644adbabcc7c329df57731859eb51e"
+  },
+  "plugins/ok/families/ok-planner/skills/ok-setup/SKILL.md": {
+   "blob": "bdc19dd5fa21c40c81e725d3c303d9dc7e31ed1b",
+   "hash": "b49fab8a95c67136a3a18335361ce0b0dcf6d193487ae61b0df07446a1f91fa3"
+  },
+  "plugins/ok/families/ok-planner/skills/plan-docs/doc-sprint-document.md": {
+   "blob": "6689a6bca2ead866b2a71c82db199ae05829c275",
+   "hash": "7e0fe63787e1f0f750c2fff5a556cb4db175e6ed83708882f30470d1b0ce5319"
+  },
+  "plugins/ok/families/ok-planner/skills/plan-sprint/sprint-document.md": {
+   "blob": "a939c6af09425e55cbf6c3e5221e42d84b51059c",
+   "hash": "384fd76965e8bb105e680a8f1c201dbf09ac85dbb96de5ebd6d2a6b847016717"
+  },
+  "plugins/ok/families/ok-planner/skills/plan-sprint/tests-budget.md": {
+   "blob": "5045f24a5650ce598e92eacfa9b65e58304bd0b0",
+   "hash": "e51ce4faa1f0a94e85caed3e883041e1e5beacc25e5f9f0181ed63f4bab90216"
+  },
+  "plugins/ok/families/ok-planner/skills/plan-sprint/tests-runtime.md": {
+   "blob": "9a777eacc4e314431545f4033645e1eef00b25f5",
+   "hash": "7ba4df8376860cf64c9f137f3bd1ae1e03c9ba61cc42a1470ee83943065c13e4"
+  },
+  "plugins/ok/families/ok-planner/skills/plan-sprint/tests-sort.md": {
+   "blob": "6244fd327803a0e6925d4920e71558ce5feca49d",
+   "hash": "02d5b34d7b22c302fe48310f0d89614c76c0e8a49fc65519073ba7e0f9a2174a"
+  },
+  "plugins/ok/families/ok-planner/skills/plan-sprint/tests-story.md": {
+   "blob": "92b0c1eb40cb29b7d5d78f21a073c3b026d57c48",
+   "hash": "6dc0ac02a2c4403a6e2c04275e0c278779332c16b6e492c137882837a9abf9a1"
+  },
+  "plugins/ok/families/ok-planner/skills/plan-sprint/tests.md": {
+   "blob": "75b700a78e6b12a7123a8897cd5bb4580e422cca",
+   "hash": "86f77a0f0ec709f50233bf834390b31c6bb47b1d770d7c7b396a74917ced142d"
+  },
+  "plugins/ok/skills/ok/SKILL.md": {
+   "blob": "1c047dfdefe17b85e2b312452d2b80f80bf18779",
+   "hash": "eca5126cf79cf8d3d8862f2606626190d97e570c5402bb90b3253cd5c621c67b"
+  }
+ },
+ "round": "round-4"
+}

@@ -61,7 +61,8 @@ OWNER_PATHS = (
     ("declaration", (".mcp.json",)),
     ("record", (
         ".ok-planner/sprints/", ".ok-planner/doc-sprints/", ".ok-planner/doc-state/", ".ok-planner/history/",
-        ".ok-planner/test-sprints/", ".ok-planner/test-state.json", ".ok-planner/sketches/", ".ok-planner/discoveries/",
+        ".ok-planner/test-sprints/", ".ok-planner/test-state.json", ".ok-planner/true-up-standing.json",
+        ".ok-planner/sketches/", ".ok-planner/discoveries/",
         ".ok-planner/review/runs/", ".ok-planner/tasks/", ".ok-planner/.cache/", ".ok-planner/review/rotation.json",
         ".ok-planner/issues.jsonl", ".ok-planner/closed-issues.jsonl", ".ok-planner/closed-records.jsonl",
         ".ok-planner/test-plans/",
@@ -949,7 +950,7 @@ def tally_report(root, config, key, only):
             continue
         real.setdefault(defect.get("fields", {}).get("area"), []).append(seen_hunts(defect))
     report = []
-    for area in sorted(set(only or counted)):
+    for area in sorted(set(only) if only else set(counted) - {BACKLOG_AREA}):
         news = counted.get(area, {})
         hunts = max(news) if news else 0
         found = real.get(area, [])
@@ -1080,8 +1081,8 @@ def report_files(report):
 
 
 MERGE_SOURCES = {
-    "backlog": ("reports", lambda item: item.get("fields", {}).get("area") == "backlog"),
-    "sprint": ("reports", lambda item: item.get("fields", {}).get("area") != "backlog"),
+    "backlog": ("reports", lambda item: item.get("fields", {}).get("area") == BACKLOG_AREA),
+    "sprint": ("reports", lambda item: item.get("fields", {}).get("area") != BACKLOG_AREA),
     "drive": ("failures", lambda item: True),
 }
 
@@ -1166,6 +1167,7 @@ def cmd_merges(args, root, config):
 
 
 BACKLOG_STATES = ("open", "verified")
+BACKLOG_AREA = "backlog"
 LISTED_ID = re.compile(r"`([^`]+)`")
 PATH_ALTERNATIVES = r"[\w.-]*(?:/[\w.-]+)+|[\w./-]+\.\w+"
 SITE_PATTERN = re.compile(r"(%s):([A-Za-z_][\w.]*)" % PATH_ALTERNATIVES)
@@ -1291,7 +1293,7 @@ def cmd_backlog(args, root, config):
         else:
             settled.append(dict(left, state=rec["state"]) if args.sprint else left)
     items = add_reports(root, args.key, [
-        (report["body"], {"area": "backlog", "hunt": 1, "issue": report["issue"], "site": report["site"],
+        (report["body"], {"area": BACKLOG_AREA, "hunt": 1, "issue": report["issue"], "site": report["site"],
                           "files": report["files"]})
         for report in reports])
     added = [{"item": item, "issue": report["issue"], "files": report["files"]}
@@ -1460,19 +1462,23 @@ def drive_names(run, briefs):
     return names
 
 
+def drive_found(fields):
+    return fields.get("source") == "drive" or bool(fields.get("story"))
+
+
 def unconfirmed_drive_defects(root, key):
     defects = items_of(root, "defects", key)
     folded = {}
     for defect in defects:
         fields = defect.get("fields", {})
-        if (defect["state"] == "duplicate" and fields.get("source") == "drive"
+        if (defect["state"] == "duplicate" and drive_found(fields)
                 and "verified" in fields and fields.get("same_as")):
             folded.setdefault(fields["same_as"], []).append(defect)
     return [
         (defect, folded.get(defect["id"], [])) for defect in defects
         if defect["state"] == "verified"
         and "confirmed" not in defect.get("fields", {})
-        and (defect.get("fields", {}).get("source") == "drive" or defect["id"] in folded)
+        and (drive_found(defect.get("fields", {})) or defect["id"] in folded)
     ]
 
 
@@ -1489,7 +1495,7 @@ def driver_saw(defects):
 def folded_entries(target, duplicates):
     fields = target["fields"]
     covered = set()
-    if fields.get("source") == "drive":
+    if drive_found(fields):
         covered = {(story, fields.get("surface")) for story in defect_stories(fields)}
     entries = {}
     for duplicate in duplicates:
@@ -1506,7 +1512,7 @@ def confirm_briefs(pending):
     for defect, duplicates in pending:
         fields = defect["fields"]
         drives = []
-        if fields.get("source") == "drive":
+        if drive_found(fields):
             stories = defect_stories(fields)
             drives.append({"stories": stories, "surface": fields.get("surface"), "variant": fields.get("variant"),
                            "folded": [], "seen": [defect], "entry": {"defect": defect["id"], "story": ", ".join(stories)}})

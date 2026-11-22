@@ -21,8 +21,12 @@ with no further question of consent. A plan with no destructive step
 runs with no question. After the plan runs, the front door asks only
 for input: a value only the owner can give, such as the port range or
 the citation tags; the wiring of hooks and the environment entry into
-the project's harness settings; and a reword in a file the suite does
-not own. Once it applies the owner's answers, true-up plans again.
+the project's harness settings; and a reword where a file the suite
+does not own names a retired suite path or key. The agent answers each
+line of the project's prose that true-up flags by a word match on its
+own, and the report names each answer (see also:
+true-up-prose-flags-judged-by-the-agent). Once it applies the answers,
+true-up plans again.
 Where that second plan holds a destructive step, the front door asks
 the same one question over it. On abort of the second plan, true-up
 backs out each answer whose write made a step destructive, restoring

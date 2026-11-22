@@ -34,10 +34,17 @@ kept in the archive as an earlier layout. It writes each bookkeeping
 file from what the archive holds, once, and moves the closed-issue
 file, and the test plan of each sprint the closed-record ledger lists
 with a commit, out of the archive (see also:
-skills-read-only-the-current-layout). That migration is the one read
-of the archive a tool makes on its own. True-up infers nothing about
+skills-read-only-the-current-layout). That migration, and the rollback's check
+below, are the reads of the archive a tool makes on its own. True-up infers nothing about
 the owner's intent from the archive. How the archive lays out what it
 keeps is a decision of its own (see also: whole-file-ownership).
+
+The closed-record ledger only grows, save one case. Where true-up's
+conversion of an earlier layout's issue files fails, it moves those
+files back out of the archive and removes from the ledger each name
+whose file it moved back. The rollback reads only the archive paths
+it has just moved back, to confirm each move. A retried conversion
+then records the same fixed names again.
 
 ## Rationale
 
@@ -58,6 +65,13 @@ the owner directs, or a skill given a path the owner names, may read
 one, as to recover work the archive keeps; what the project is now
 still comes from the corpus and the code.
 
+A failed conversion that leaves its names in the ledger stops every
+later true-up: the retry records the same fixed names, and the ledger
+refuses a name it already lists. Removing the names whose files moved
+back keeps the ledger listing only names whose files the archive
+holds. The rollback's check reads only paths the rollback itself
+moved, so it learns nothing from a past run's records.
+
 ## Alternatives
 
 - Tools read the archive where they need a fact about closed work: no
@@ -72,3 +86,13 @@ still comes from the corpus and the code.
   archive step reads the archive.
 - Forbid every read of the archive, the owner's direction included:
   the owner reaches an archived record only by hand.
+- Keep the ledger append-only, and have a later conversion treat a
+  listed name with no file at its archive path as free: every
+  conversion reads the archive to pick its names.
+- Keep the ledger append-only, and have a later conversion pick a name
+  the ledger does not hold: conversion paths stop being fixed, so text
+  that cites an archive path names the wrong file, and the ledger
+  keeps names no file holds.
+- Record a conversion's names only after its move succeeds: a stop
+  between the move and the record leaves archived files the ledger
+  does not list.

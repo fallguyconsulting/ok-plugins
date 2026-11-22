@@ -49,7 +49,10 @@ Task prompt (profile ok-opus):
   1. The accept list at `.ok-planner/review/catalog/accept.md`.
   2. The scenarios the list records whose source is `runtime`, and
      the programs it records as unguarded: `.ok-planner/bin/tests
-     scenarios --json`. Read each runtime scenario's test whole.
+     scenarios --json`. Read each runtime scenario's test whole, and
+     the setup group each names: under `setup_groups`, the group's
+     file, its test support, and its tests. Read each group's file
+     whole.
   3. The groups file: its `parts`, `runtime_brief`, and `frozen`.
      Then what the sprint changes in the code each runtime test
      reaches, and each runtime part it adds, changes, or removes: the
@@ -57,8 +60,9 @@ Task prompt (profile ok-opus):
      parts** list under each work item names the parts. The notes say
      what the code will do once built.
   4. The last run of the suite, where your brief names one: each
-     recorded runtime scenario's pass or failure, its output tail, and
-     its seconds, setup and teardown included.
+     recorded runtime scenario's pass or failure, its output tail, its
+     setup group, and its setup, call, and teardown seconds, where its
+     line gives them apart, else its seconds in all.
   5. The code: list the runtime parts the product holds or depends on,
      as the sprint leaves them, and the executable entry points
      through which a test reaches each, as
@@ -118,6 +122,8 @@ Task prompt (profile ok-opus):
 
   {{TEST-LOCKS-RULE}}
 
+  {{TEST-SETUP-GROUP-RULE}}
+
   Where `frozen` is false, sort every recorded runtime scenario; where
   it is true, sort each one whose `part` `parts` lists.
 
@@ -129,6 +135,7 @@ Task prompt (profile ok-opus):
   --field id=<id> --field source=runtime --field part="<part>" --field
   class="<class>" --field harm=<A1 to A9> --field action=<action>
   [--field path=...] [--field name=...] [--field 'test_support=[...]']
+  [--field setup_group=<its setup group's id, or own>]
   [--field entry=<the program's path>] [--field kind=<such as unit,
   cli, browser, stack>] [--field setup="<such as a scratch folder, a
   running stack, a browser>"] [--field 'locks=[{"name": ...,
@@ -142,6 +149,8 @@ Task prompt (profile ok-opus):
   lock of your own: a `new` records no `locks`, and a `rewrite`
   records the locks the scenario list records for it, none where it
   records none.
+
+  Per setup group, the item the setup group rule above names.
 
   Per time control item: `tasks item add --pool controls --key
   control--<slug> --field id=control--<slug> --field form=<trigger |

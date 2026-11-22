@@ -81,6 +81,7 @@ ROOT="$(resolve_root)"
 OK_DIR="${ROOT}/.ok-planner"
 EXIT_DRIFT=1
 EXIT_QUESTIONS_ONLY=3
+EXIT_MID_RUN=4
 
 vendor_layer() {
     python3 - "$1" "$ROOT" "$SCRIPT_DIR" "$SUITE_VERSION" "$REVIEW_ESTATE_SRC" "${@:2}" <<'PY'
@@ -334,6 +335,23 @@ PLUMBLINE_SRC = os.path.join(family_dir, "scripts", "plumbline")
 CONFIG_FROM_STDIN = "/dev/stdin"
 STACK_SRC = os.path.join(family_dir, "scripts", "stack")
 PORTS_SRC = os.path.join(family_dir, "scripts", "ports")
+REVIEW_TOOL_SRC = os.path.join(family_dir, "scripts", "review")
+
+
+@functools.lru_cache(maxsize=None)
+def carried_module(src):
+    module = types.ModuleType("ok_planner_%s" % os.path.basename(src))
+    module.__file__ = src
+    exec(compile(read_source(src), src, "exec"), module.__dict__)
+    return module
+
+
+def carried_intake():
+    return carried_module(ISSUES_SRC)
+
+
+def carried_review():
+    return carried_module(REVIEW_TOOL_SRC)
 
 
 # @decision: ports-leased-from-a-project-range
@@ -588,11 +606,24 @@ def expected():
 ANY_OK_STAMP = "<!-- Materialized by ok"
 EXIT_DRIFT = 1
 EXIT_QUESTIONS_ONLY = 3
+EXIT_MID_RUN = 4
 
 
 def read_text(path):
     with open(path, encoding="utf-8", errors="replace") as f:
         return f.read()
+
+
+def caller_text(path):
+    with open(path, encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+def readable_text(path):
+    try:
+        return caller_text(path)
+    except ValueError:
+        return None
 
 
 def stamped(path):
@@ -1197,6 +1228,68 @@ def print_wiring_blocks(drift):
         print_env_block()
 
 
+SPRINTS_DIR = os.path.join(ok_dir, "sprints")
+DOC_SPRINTS_DIR = os.path.join(ok_dir, "doc-sprints")
+SPRINT_COMPLETION = "-completion.md"
+MID_RUN_MODES = ("diagnose", "apply", "back-out", "resolve", "amend", "wire-hooks", "wire-env")
+
+
+# @decision: live-sprints-brought-current-on-true-up
+def live_sprints(folder):
+    if not os.path.isdir(folder):
+        return []
+    return sorted(os.path.join(folder, n) for n in os.listdir(folder)
+                  if n.endswith(".md") and os.path.isfile(os.path.join(folder, n)))
+
+
+def certification_returned(path):
+    report = path[:-len(".md")] + SPRINT_COMPLETION
+    report_text = readable_text(report) if os.path.isfile(report) else None
+    return report_text is not None and carried_review().CERTIFICATION_HEADING in report_text.split("\n")
+
+
+# @decision: live-sprints-brought-current-on-true-up
+def mid_run_sprints():
+    review = carried_review()
+    closed_doc_sprints = {entry["name"] for entry in review.closed_records(root, "doc-sprint")}
+    running = []
+    for path in live_sprints(SPRINTS_DIR):
+        if not os.path.isfile(review.base_file(path)):
+            continue
+        certified = os.path.lexists(path[:-len(".md")] + review.CERTIFIED_MARK) or certification_returned(path)
+        if os.path.lexists(review.stop_record(path)) or not certified:
+            running.append(path)
+    for path in live_sprints(DOC_SPRINTS_DIR):
+        if not os.path.isfile(review.base_file(path)):
+            continue
+        if os.path.basename(path) not in closed_doc_sprints:
+            running.append(path)
+    return running
+
+
+def mid_run_refusal(running):
+    named = "; ".join("%s is mid-run: its base file %s stands and its run is not done"
+                      % (rel(path), rel(carried_review().base_file(path))) for path in running)
+    return ("true-up: %s; true-up writes nothing while a sprint or documentation sprint is mid-run. True up once each "
+            "run is done: a sprint once its certification passes, a documentation sprint once the closed-record "
+            "ledger lists its close. Archive or delete a run you abandon, so its base file no longer holds true-up "
+            "back. Where a resumed run stops on a vendored file it lacks, restore that file from git at HEAD; "
+            "nothing written" % named)
+
+
+# @decision: live-sprints-brought-current-on-true-up
+# @story: true-up-project-estate
+if mode in MID_RUN_MODES:
+    try:
+        running = mid_run_sprints()
+    except carried_review().ReviewError as refusal:
+        print("true-up: %s; nothing written" % refusal, file=sys.stderr)
+        sys.exit(EXIT_MID_RUN)
+    if running:
+        print(mid_run_refusal(running), file=sys.stderr)
+        sys.exit(EXIT_MID_RUN)
+
+
 if mode == "wire-hooks":
     if len(extra) != 1 or extra[0] not in GROUPS:
         sys.exit("usage: true-up wire-hooks <group>, where <group> is one of: %s — each group is its own "
@@ -1388,7 +1481,6 @@ def migration_moves():
 # with the rotation record and the run ledgers beside them: each moves
 # to .ok-planner/review/ whole.
 REVIEW_MOVED = ("runs", "config.json", "project.md", "rotation.json")
-REVIEW_TOOL_SRC = os.path.join(family_dir, "scripts", "review")
 
 
 def suite_renderings(src):
@@ -1914,11 +2006,6 @@ def unsure_reference(old, pattern, line):
                for m in re.finditer(r"(?<=/)%s(?![%s])" % (re.escape(old), PATH_EDGE), line))
 
 
-def caller_text(path):
-    with open(path, encoding="utf-8", newline="") as f:
-        return f.read()
-
-
 # @decision: retired-script-repoint-needs-a-proven-root
 def payload_copy_file(f):
     folder = os.path.dirname(f)
@@ -2212,14 +2299,6 @@ DOC_SPRINT_BOILERPLATE = (os.path.join(skills_src, "plan-docs", "doc-sprint-docu
                           os.path.join(script_dir, "retired-doc-sprint-boilerplate.json"))
 
 
-# @decision: live-sprints-brought-current-on-true-up
-def live_sprints(folder):
-    if not os.path.isdir(folder):
-        return []
-    return sorted(os.path.join(folder, n) for n in os.listdir(folder)
-                  if n.endswith(".md") and os.path.isfile(os.path.join(folder, n)))
-
-
 def section_bounds(lines, heading):
     start = lines.index(heading) + 1
     end = start
@@ -2446,24 +2525,6 @@ LEGACY_LOG = os.path.join(ok_dir, "issues.jsonl")
 LEGACY_ARCHIVE = os.path.join(ok_dir, "history", "issues.jsonl")
 MARKDOWN_DIR = os.path.join(ok_dir, "issues")
 MARKDOWN_HISTORY = os.path.join(ok_dir, "history", "issues")
-
-
-@functools.lru_cache(maxsize=None)
-def carried_module(src):
-    module = types.ModuleType("ok_planner_%s" % os.path.basename(src))
-    module.__file__ = src
-    exec(compile(read_source(src), src, "exec"), module.__dict__)
-    return module
-
-
-def carried_intake():
-    return carried_module(ISSUES_SRC)
-
-
-def carried_review():
-    return carried_module(REVIEW_TOOL_SRC)
-
-
 CLOSED_ISSUES = os.path.join(root, carried_intake().CLOSED)
 CLOSED_RECORDS = os.path.join(root, carried_review().CLOSED_RECORDS)
 TEST_PLANS_DIR = os.path.join(root, carried_module(TESTS_SRC).TEST_PLANS)
@@ -3162,15 +3223,22 @@ def appended_stack_lines(text, new):
     spans = section_spans(lines)
     if heading not in spans:
         body = text.rstrip("\r\n")
-        return (body + "\n\n" if body else "") + "\n".join([heading, ""] + new) + "\n"
+        appended = (body + "\n\n" if body else "") + "\n".join([heading, ""] + new) + "\n"
+        return appended, len(appended.split("\n")), 0
     start, end = spans[heading]
     at = end
     while at - 1 > start and not lines[at - 1].strip():
         at -= 1
     ending = "\r" if lines[start].endswith("\r") else ""
     lead = [] if lines[at - 1].startswith("- ") else [""]
-    lines[at:at] = [line + ending for line in lead + new]
-    return "\n".join(lines)
+    inserted = [line + ending for line in lead + new]
+    lines[at:at] = inserted
+    return "\n".join(lines), at, len(inserted)
+
+
+def numbered_on_disk(entries, inserted):
+    at, count = inserted
+    return [(n - count if n > at else n, line, why) for n, line, why in entries]
 
 
 def without_written_stack_lines(text):
@@ -3308,10 +3376,11 @@ def prose_reason(line, placeholder):
     return None
 
 
+# @decision: true-up-prose-flags-judged-by-the-agent
 def facts_plan(config, text):
     review = carried_review()
     heading = review.DRIVE_COMMANDS_HEADING
-    plan = {"text": None, "appended": False, "tags": [], "listed": [], "left": []}
+    plan = {"text": None, "appended": False, "inserted": (0, 0), "tags": [], "listed": [], "left": [], "hints": []}
     section = review.project_section(root, heading)
     try:
         roles = review.drive_commands(root) if section is not None else {}
@@ -3324,8 +3393,8 @@ def facts_plan(config, text):
     wanted = written_stack_lines(declaration)
     new_text = text
     if wanted and not stated and not no_stack:
-        new_text = appended_stack_lines(text, wanted)
-        plan["appended"] = True
+        new_text, at, count = appended_stack_lines(text, wanted)
+        plan.update({"appended": True, "inserted": (at, count)})
     lines = new_text.split("\n")
     spans = section_spans(lines)
     if declaration is not None and not plan["appended"]:
@@ -3359,12 +3428,15 @@ def facts_plan(config, text):
             plan["listed"].append((n, "it reads %s, which the drive no longer sets: a driver runs the %s line bare, "
                                       "outside any run of %s, so its stop line %s stops nothing the run left"
                                    % (", ".join(read), role, STACK_TOOL, INSTANCE_STOPS[role])))
+    standing = set(read_standing().get(rel(REVIEW_FACTS), []))
     for name in (heading,) + DRIVE_PROSE_SECTIONS + (review.PROJECT_INSTANCE_HEADING,):
         first, last = spans.get(name, (0, 0))
         for n in range(first + 1, last):
-            why = prose_reason(lines[n], placeholder) if n not in handled else None
+            if n in handled or bare(lines[n]).strip() in standing:
+                continue
+            why = prose_reason(lines[n], placeholder)
             if why is not None:
-                plan["listed"].append((n, why))
+                plan["hints"].append((n + 1, bare(lines[n]).strip(), why))
     reasons = {}
     for n, why in plan["listed"]:
         reasons.setdefault(n, []).append(why)
@@ -3385,7 +3457,9 @@ def stack_plan(config):
         writes = (["the stack lines %s declares" % rel(planner_config)] if plan["appended"] else []) + (
             ["the %s line(s) naming %s" % (", ".join(plan["tags"]), carried_review().RETIRED_TAG_PLACEHOLDER)]
             if plan["tags"] else [])
-        plan.update({"text": None, "appended": False, "tags": [], "left": plan["left"] + [
+        plan.update({"text": None, "appended": False, "tags": [], "inserted": (0, 0),
+                     "listed": numbered_on_disk(plan["listed"], plan["inserted"]),
+                     "hints": numbered_on_disk(plan["hints"], plan["inserted"]), "left": plan["left"] + [
             "it is or sits behind a symbolic link, which true-up never rewrites, so true-up writes none of: %s"
             % "; ".join(writes)]})
     return plan
@@ -3403,21 +3477,37 @@ def stack_rewrites(plan):
     return found
 
 
-def stack_lines_questions():
+def stack_facts_questions():
     config = stack_config()
     plan = stack_plan(config) if config is not None else None
-    if plan is None or not (plan["left"] or plan["listed"]) or seeded_project_md(REVIEW_FACTS):
+    if plan is None or seeded_project_md(REVIEW_FACTS):
         return []
     facts = rel(REVIEW_FACTS)
-    return [{
-        "id": "stack-lines:%s" % facts,
-        "what": ["%s holds what true-up's stack migration leaves to the owner; the drive reads its stack, its "
-                 "instances, and its resources only from the lines the project's facts give:" % facts]
-                + plan["left"] + ["line %d: %s — %s" % entry for entry in plan["listed"]],
-        "draft": "the whole new text of %s, each case above settled as the stack-lines guidance in the family's "
-                 "admin/ADMINISTRATION.md says, and every other line unchanged." % facts,
-        "fix": "write the drafted text as %s." % facts,
-    }]
+    found = []
+    if plan["left"] or plan["listed"]:
+        found.append({
+            "id": "stack-lines:%s" % facts,
+            "what": ["%s holds what true-up's stack migration leaves to the owner; the drive reads its stack, its "
+                     "instances, and its resources only from the lines the project's facts give:" % facts]
+                    + plan["left"] + ["line %d: %s — %s" % entry for entry in plan["listed"]],
+            "draft": "the whole new text of %s, each case above settled as the stack-lines guidance in the family's "
+                     "admin/ADMINISTRATION.md says, and every other line unchanged." % facts,
+            "fix": "write the drafted text as %s." % facts,
+        })
+    if plan["hints"]:
+        found.append({
+            "id": "hint:%s" % facts,
+            "what": ["%s holds lines true-up flags by a word match alone, which cannot tell a stale line from a "
+                     "correct one:" % facts] + ["line %d: %s — %s" % entry for entry in plan["hints"]],
+            "hint": "the agent reads each line in its file and answers it itself, without asking the owner: a "
+                    "reword, or the line stands; the report names each answer.",
+            "draft": "the whole text of %s, each line above reworded where it is stale and left exactly as it "
+                     "stands where it is correct, and every other line unchanged." % facts,
+            "fix": "write each reworded line to %s, and record each line left unchanged as standing in %s, so "
+                   "true-up flags it again only once its text changes." % (facts, rel(STANDING_RECORD)),
+            "hints": plan["hints"],
+        })
+    return found
 
 
 def derived_lines(derived):
@@ -3444,6 +3534,29 @@ def draft_file(draft):
 ANSWER_RECORD = os.path.join(CACHE_DIR, "true-up-answers.json")
 CACHE_IGNORE = os.path.join(CACHE_DIR, ".gitignore")
 WRITTEN_RECORD = os.path.join(CACHE_DIR, "true-up-written.json")
+STANDING_RECORD = os.path.join(ok_dir, "true-up-standing.json")
+
+
+# @decision: true-up-prose-flags-judged-by-the-agent
+def read_standing():
+    if not os.path.isfile(STANDING_RECORD):
+        return {}
+    with open(STANDING_RECORD, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def write_standing(entries):
+    write_owner(STANDING_RECORD, json_text(entries))
+
+
+def standing_after(path, text, stood):
+    entries = read_standing()
+    held = {bare(line).strip() for line in text.split("\n")}
+    kept = {line for line in entries.get(rel(path), []) if line in held} | set(stood)
+    updated = {key: value for key, value in entries.items() if key != rel(path)}
+    if kept:
+        updated[rel(path)] = sorted(kept)
+    return entries, updated
 
 
 # @decision: true-up-asks-once-before-destructive-steps
@@ -3524,18 +3637,22 @@ def answer_stands(answer_id, path, why):
                    "why": why})
 
 
-def rewrite_defects(old_text, new_text, stale_lines, retired):
+def line_scope_defects(old_text, new_text, named):
     if not new_text.strip():
         return ["the draft is empty"]
     old_lines, new_lines = old_text.split("\n"), new_text.split("\n")
     if len(old_lines) != len(new_lines):
         return ["the draft has %d lines where the file has %d; only the listed lines change"
                 % (len(new_lines), len(old_lines))]
-    named = set(stale_lines(old_text))
-    found = ["line %d changed, which the question does not list" % (n + 1)
-             for n, (a, b) in enumerate(zip(old_lines, new_lines)) if n not in named and a != b]
-    found += ["line %d still names %s" % (n + 1, retired) for n in stale_lines(new_text)]
-    return found
+    return ["line %d changed, which the question does not list" % (n + 1)
+            for n, (a, b) in enumerate(zip(old_lines, new_lines)) if n not in named and a != b]
+
+
+def rewrite_defects(old_text, new_text, stale_lines, retired):
+    found = line_scope_defects(old_text, new_text, set(stale_lines(old_text)))
+    if found:
+        return found
+    return ["line %d still names %s" % (n + 1, retired) for n in stale_lines(new_text)]
 
 
 REVIEW_RETIRED_SOURCE = ".claude/skills/_shared/certification-core.md"
@@ -3922,7 +4039,7 @@ def boilerplate_transforms(kind, text):
     return [(BOILERPLATE_DETAIL % held, lambda t: current_boilerplate(t, kind)[0])]
 
 
-LIVE_SPRINT_KINDS = ((os.path.join(ok_dir, "doc-sprints"), DOC_SPRINT_BOILERPLATE),)
+LIVE_SPRINT_KINDS = ((DOC_SPRINTS_DIR, DOC_SPRINT_BOILERPLATE),)
 
 
 def without_sections(names, text):
@@ -3986,13 +4103,6 @@ def planned_rewrite(source, before, transforms, copied=False):
     return {"source": source, "before": before, "after": after, "details": details, "copy": copied}
 
 
-def readable_text(path):
-    try:
-        return caller_text(path)
-    except ValueError:
-        return None
-
-
 FACTS_ISSUE_ID = "review-facts-undecodable"
 CURRENT_REVIEW_TOOL = ".ok-planner/bin/review"
 
@@ -4042,8 +4152,7 @@ def rewrite_plan():
         if rec is not None:
             out[path] = rec
     planned, stripping = {}, set()
-    folder = os.path.join(ok_dir, "sprints")
-    for path in live_sprints(folder):
+    for path in live_sprints(SPRINTS_DIR):
         text = readable_text(path)
         if text is not None:
             planned.setdefault(path, []).extend(sprint_transforms(path, text))
@@ -5155,19 +5264,21 @@ TEST_SPRINT_PLAN = "-plan.json"
 TEST_SPRINT_ISSUE_PREFIX = "test-sprint-left-open-"
 EARLIER_STATE = "earlier:"
 STATE_DETAIL = ("it holds the scenario list in an earlier form, one stamp for the whole list, scenarios that record "
-                "their test support files under support, or shared resources declared under resources and reads in "
-                "place of locks; true-up converts it through the tests tool, the stamp to a test stamp per story with "
-                "empty ranking, acceptances, and reaches, each scenario's support to test_support, each resources name "
-                "to a lock held exclusive that the lock list holds, each reads name and the implied read of every "
-                "resource dropped, and the budget's preflight mark dropped, so the next tested sprint's preflight "
-                "checks the suite command against the locks (%s)")
+                "their test support files under support, shared resources declared under resources and reads in "
+                "place of locks, or a budget of one stack; true-up converts it through the tests tool, the stamp to a "
+                "test stamp per story with empty ranking, acceptances, and reaches, each scenario's support to "
+                "test_support, each resources name to a lock held exclusive that the lock list holds, each reads name "
+                "and the implied read of every resource dropped, the budget of one stack to a budget of one stack "
+                "named 1, and the budget's preflight mark dropped where the locks convert, so the next tested "
+                "sprint's preflight checks the suite command against the locks, and kept otherwise (%s)")
 STATE_NAMES_DETAIL = ("the open sprints' test plans the conversion rewrites name locks its lock list does not hold, "
                       "or no scenario list exists; true-up adds each name through the tests tool, writing the list "
                       "new where none exists (%s)")
-PLAN_DETAIL = ("it declares its scenarios' shared resources under resources and reads, the earlier form of locks; "
-               "true-up converts it through the tests tool, each resources name to a lock held exclusive, each reads "
-               "name dropped, the resources each scenario's latest tests item records in place of its own, and its "
-               "budget's preflight mark dropped (%s)")
+PLAN_DETAIL = ("it declares its scenarios' shared resources under resources and reads, the earlier form of locks, or "
+               "holds a budget of one stack; true-up converts it through the tests tool, each resources name to a "
+               "lock held exclusive, each reads name dropped, the resources each scenario's latest tests item "
+               "records in place of its own, its budget of one stack to a budget of one stack named 1, and its "
+               "budget's preflight mark dropped where the locks convert and kept otherwise (%s)")
 
 
 # @decision: live-sprints-brought-current-on-true-up
@@ -5238,18 +5349,21 @@ def test_state_conversion():
         return {}, ("left: %s or an open sprint's test plan changed while true-up read it; run /ok again"
                     % rel(TEST_STATE))
     said = [line.strip() for line in result.stderr.split("\n") if line.strip()]
+    tests = carried_module(TESTS_SRC)
     records = {}
     for path, after in paths.items():
         if path == TEST_STATE:
             mine = [line for line in said if not any(line.startswith(rel(plan) + ": ") for plan in paths)]
             earlier = bool(mine) and mine[0].startswith(EARLIER_STATE)
-            detail = (STATE_DETAIL if earlier else STATE_NAMES_DETAIL) % "; ".join(mine[1:])
+            restacked = bool(mine) and mine[0].startswith(tests.earlier_line([tests.BUDGET_EARLIER]))
+            locked = any(line.startswith(tests.LOCKED_LINE) for line in mine)
+            detail = (STATE_DETAIL if earlier else STATE_NAMES_DETAIL) % "; ".join(mine if restacked else mine[1:])
         else:
-            earlier = False
+            earlier = restacked = locked = False
             detail = PLAN_DETAIL % "; ".join(line[len(rel(path)) + 2:] for line in said
                                             if line.startswith(rel(path) + ": "))
         records[path] = {"source": path, "before": before[path], "after": after, "details": [detail], "copy": False,
-                         "earlier": earlier}
+                         "earlier": earlier, "clears": earlier and not restacked, "locks": locked}
     return records, None
 
 
@@ -5262,30 +5376,24 @@ def test_sprint_steps(plan):
     plan["test_sprints"].extend((src, dst) for src, dst in pairs if src in sprints)
 
 
-SPRINTS_DIR = os.path.join(ok_dir, "sprints")
-SPRINT_BASE = "-base.txt"
-SPRINT_CERTIFIED = "-certified.txt"
-SPRINT_COMPLETION = "-completion.md"
-CERTIFICATION_HEADING = "# Sprint certification"
 EARLIER_CERTIFIED_MARK = ("Certification verdict unrecorded: an earlier release ran sprint certification for `%s`, "
-                          "whose completion report carries the `" + CERTIFICATION_HEADING + "` return block, and no "
-                          "record keeps its verdict. True-up wrote this mark to close the sprint's test-edit window. "
-                          "Run `.ok-planner/bin/review certified --sprint %s` again to record the verdict.\n")
+                          "whose completion report carries the `" + carried_review().CERTIFICATION_HEADING + "` return "
+                          "block, and no record keeps its verdict. True-up wrote this mark to close the sprint's "
+                          "test-edit window. Run `.ok-planner/bin/review certified --sprint %s` again to record the "
+                          "verdict.\n")
 
 
 # @decision: test-tasks-own-the-tests
 def earlier_certified_sprints():
+    review = carried_review()
     certified = []
     for path in live_sprints(SPRINTS_DIR):
-        stem = path[:-len(".md")]
-        report = stem + SPRINT_COMPLETION
-        if (not os.path.isfile(stem + SPRINT_BASE) or os.path.lexists(stem + SPRINT_CERTIFIED)
-                or not os.path.isfile(report)):
+        if not os.path.isfile(review.base_file(path)) or os.path.lexists(path[:-len(".md")] + review.CERTIFIED_MARK):
             continue
-        text, report_text = readable_text(path), readable_text(report)
-        if text is None or report_text is None or not rewritten_sprint(path, text)[1]:
+        text = readable_text(path)
+        if text is None or not rewritten_sprint(path, text)[1]:
             continue
-        if CERTIFICATION_HEADING in report_text.split("\n"):
+        if certification_returned(path):
             certified.append(path)
     return certified
 
@@ -5293,14 +5401,15 @@ def earlier_certified_sprints():
 # @decision: test-tasks-own-the-tests
 # @decision: earlier-release-windows-closed-without-a-verdict
 def certified_mark_steps(plan):
+    review = carried_review()
     for path in earlier_certified_sprints():
-        mark = path[:-len(".md")] + SPRINT_CERTIFIED
+        mark = path[:-len(".md")] + review.CERTIFIED_MARK
         step(plan, "missing: %s — an earlier release ran sprint certification for %s, whose completion report carries "
                    "the %s return block and whose boilerplate an earlier release's template laid out, and kept no "
                    "verdict and wrote no mark; true-up writes a mark that claims no verdict, so the lint's test-path "
                    "window stays closed for it, and `.ok-planner/bin/review certified --sprint %s` run again records "
                    "the verdict"
-                   % (rel(mark), rel(path), CERTIFICATION_HEADING, rel(path)),
+                   % (rel(mark), rel(path), review.CERTIFICATION_HEADING, rel(path)),
              run=functools.partial(write_text, mark, EARLIER_CERTIFIED_MARK % (rel(path), rel(path))), touched=[mark])
 
 
@@ -5310,7 +5419,7 @@ def cleared_stories_text(stories):
     named = ", ".join(stories)
     conversions, left = test_state_conversion()
     conversion = conversions.get(TEST_STATE)
-    if conversion is not None and not conversion["earlier"]:
+    if conversion is not None and not conversion["clears"]:
         conversion = None
     if conversion is None and left is not None:
         return ("Its plan names the stories %s. True-up cleared no test stamp, so each of those stories keeps the "
@@ -5319,7 +5428,8 @@ def cleared_stories_text(stories):
                 % (named, left.removeprefix("left: "), rel(TEST_STATE)))
     if conversion is None:
         return ("Its plan names the stories %s. True-up cleared no test stamp, since %s holds no scenario list in "
-                "the earlier form." % (named, rel(TEST_STATE)))
+                "an earlier form whose conversion clears one: a conversion whose one earlier form is the budget of "
+                "one stack clears none." % (named, rel(TEST_STATE)))
     return ("True-up converted %s and cleared the test stamp of each story the test sprint planned: %s. Each "
             "returns as untested or stale, and /plan-sprint offers it where testing.enabled is on and "
             "testing.offers lists that kind." % (rel(TEST_STATE), named))
@@ -5463,7 +5573,8 @@ def suite_command_locks_issue(testing):
 # @decision: locks-grow-from-observed-failures
 def suite_command_locks_issues():
     testing = planned_testing()
-    if TEST_STATE not in test_state_conversion()[0] or testing is None or testing.get("enabled") not in TESTING_HELD:
+    conversion = test_state_conversion()[0].get(TEST_STATE)
+    if conversion is None or not conversion["locks"] or testing is None or testing.get("enabled") not in TESTING_HELD:
         return []
     return [suite_command_locks_issue(testing)]
 
@@ -5756,7 +5867,7 @@ def facts_questions():
 
 def questions():
     return (settings_questions() + config_questions() + port_range_question() + review_config_questions()
-            + facts_questions() + stack_lines_questions() + rule_file_questions() + testing_question())
+            + facts_questions() + stack_facts_questions() + rule_file_questions() + testing_question())
 
 
 def print_question(q):
@@ -5764,6 +5875,8 @@ def print_question(q):
     print("  What: %s" % q["what"][0])
     for line in q["what"][1:]:
         print("    %s" % line)
+    if "hint" in q:
+        print("  Hint: %s" % q["hint"])
     if "draft" in q:
         print("  Draft: %s" % q["draft"])
     print("  Fix: %s" % q["fix"])
@@ -5844,6 +5957,8 @@ def resolve_question(kind, q, target_path, draft):
         if seeded_project_md(draft) or not text.strip():
             sys.exit("resolve: the draft states no facts beyond the seed; nothing written")
         answer_write(q["id"], target_path, text)
+    elif kind == "hint":
+        resolve_hint(q, target_path, draft_file(draft))
     elif kind == "stack-lines":
         text = draft_file(draft)
         if not text.strip():
@@ -5891,6 +6006,35 @@ def resolve_question(kind, q, target_path, draft):
             citations.append({"tag": tag, "file_template": template})
         parsed["citations"] = citations
         answer_write(q["id"], target_path, json_text(parsed))
+
+
+# @decision: true-up-prose-flags-judged-by-the-agent
+def resolve_hint(q, target_path, text):
+    old_text = read_text(target_path)
+    old_lines, new_lines = old_text.split("\n"), text.split("\n")
+    moved = [n for n, line, _ in q["hints"] if n > len(old_lines) or bare(old_lines[n - 1]).strip() != line]
+    if moved:
+        sys.exit("resolve: %s no longer holds line(s) %s as the question lists them; run true-up, then diagnose "
+                 "again; nothing written" % (rel(target_path), ", ".join(str(n) for n in moved)))
+    defects = line_scope_defects(old_text, text, {n - 1 for n, _, _ in q["hints"]})
+    if defects:
+        sys.exit("resolve: the draft is refused: %s; nothing written" % "; ".join(defects))
+    stood, reworded = [], []
+    for n, line, _ in q["hints"]:
+        if new_lines[n - 1] == old_lines[n - 1]:
+            stood.append((n, "stands", line))
+        else:
+            reworded.append((n, "reworded", bare(new_lines[n - 1]).strip()))
+    if reworded:
+        answer_write(q["id"], target_path, text)
+    else:
+        answer_stands(q["id"], target_path, "a hint answer where every line stands writes only %s, which no plan "
+                                            "step reads" % rel(STANDING_RECORD))
+    entries, updated = standing_after(target_path, text, [line for _, _, line in stood])
+    if updated != entries:
+        write_standing(updated)
+    for n, answer, line in sorted(stood + reworded):
+        print("%s: %s:%d: %s" % (answer, rel(target_path), n, line))
 
 
 if mode == "resolve":
@@ -6067,8 +6211,11 @@ if [ "$MODE" = "diagnose" ]; then
         exit 0
     fi
     if [ "$vendor_status" -eq "$EXIT_QUESTIONS_ONLY" ]; then
-        printf 'Diagnosed ok-planner at %s: in agreement with carried v%s; the questions above await the owner'"'"'s answer.\n' "$ROOT" "$SUITE_VERSION"
+        printf 'Diagnosed ok-planner at %s: in agreement with carried v%s; the input questions above await an answer.\n' "$ROOT" "$SUITE_VERSION"
         exit "$EXIT_QUESTIONS_ONLY"
+    fi
+    if [ "$vendor_status" -eq "$EXIT_MID_RUN" ]; then
+        exit "$EXIT_MID_RUN"
     fi
     printf 'Diagnosed ok-planner at %s: the plan above; nothing written.\n' "$ROOT"
     exit "$EXIT_DRIFT"

@@ -8,12 +8,12 @@ decision: round-failure-cleared-by-a-later-round
 
 Three failures belong to a test round rather than to one test: a
 leftover count that grew (see also:
-leftovers-counted-around-each-round), a stop, and two tests run
-together that hold one lock, at least one of them exclusive (see also:
-rounds-checked-against-the-locks). A later closed round that
-reaches any test a whole-suite round's leftover or stop failure
-concerns clears it. A rerun round's failure, or a lock breach in
-any round, clears once a later closed round reaches every test it
+leftovers-counted-around-each-round), a stop, and two holders of one
+lock run together within its scope, at least one of them exclusive
+(see also: rounds-checked-against-the-locks). A later closed
+round that reaches any test a whole-suite round's leftover or stop
+failure concerns clears it. A rerun round's failure, or a lock breach
+in any round, clears once a later closed round reaches every test it
 concerns. A later closed whole-suite round drops every earlier failure
 (see
 also: fixes-rerun-the-tests-they-reach).

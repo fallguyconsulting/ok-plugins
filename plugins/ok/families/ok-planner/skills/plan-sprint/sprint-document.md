@@ -144,7 +144,9 @@ No review runs during the build.
    certified` loads all three, so where the `ls` reports one
    missing, no command can print `SPRINT STOPPED`: write the stop
    record naming each missing tool and saying that the front door's
-   administration (`/ok`) materializes it, then stop without running
+   administration (`/ok`) materializes it, or, where the base file
+   named below stands, that the run is mid-run, so `/ok` refuses,
+   and the owner restores it from git at HEAD, then stop without running
    `review certified`. That `ls` output meets the goal's condition,
    and the stop is no success. Then run
    `.ok-planner/bin/review approved --sprint <this sprint's path>`.
@@ -152,7 +154,8 @@ No review runs during the build.
    approved, or the review estate lacks the
    `.ok-planner/review/config.json` the command reads. Then check the
    profiles under `.claude/agents/`: a missing one is `/ok`'s to
-   materialize too, so stop and say so. Then,
+   materialize too, so stop and say so, or, where the base file
+   stands, say to restore the profile from git at HEAD. Then,
    where `<sprint-name>-groups.json` beside this file plans tests, as
    step 3a reads it, where `<sprint-name>-plan.json` stands beside
    this file, or where `testing.enabled` in `.ok-planner/config.json`
@@ -163,7 +166,9 @@ No review runs during the build.
    cheatsheet under `.claude/rules/` changed since true-up wrote the
    test profile's body: stop, the stop record naming each file it
    names and saying that the front door's administration (`/ok`)
-   writes the profile again. A run that opens no test stages runs
+   writes the profile again, or, where the base file stands, that the
+   owner restores each file it names from git at HEAD. A run that
+   opens no test stages runs
    neither check.
    Where the base file stands beside this sprint (the same filename,
    `-base` before the extension and `.txt` as the extension), the
@@ -362,6 +367,13 @@ No review runs during the build.
    Drain. Where a speed reviewer sent a test back, run `--stage write`
    and `--stage verify`, and drain after each, until neither files a
    task, so the rewrites land before sprint certification starts.
+   The ranking ranks setup groups beside tests, and `testing.slowest`
+   counts both: the stage also files one speed task for each setup
+   group among the slowest that has no speed acceptance at the current
+   blob of the file that holds its setup and teardown. A speed
+   reviewer who sends a setup group back records a `test-support`
+   item on that file, which only `--stage write` serves: run the two
+   stages and drain the same way.
    On a resumed run, the test-stage verbs run again from `--stage
    write`, with the same `--after`, and each files only what the run
    lacks.
@@ -397,6 +409,8 @@ No review runs during the build.
    message and stop. So is `--stage speed`
    refusing because a test's last two speed tasks closed short of
    `done` or with no verdict.
+   So is `--stage speed` refusing because a setup group's last two
+   speed tasks did the same.
 
 8. Every stage applies its corpus deltas as part of the work that
    realizes them, and every new or amended story implemented in code
