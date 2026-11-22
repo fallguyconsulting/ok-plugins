@@ -231,6 +231,14 @@ ends fails the check by arrival where every test passed. A test
 support task fixes how the suite command starts the groups and tests.
 The check runs on every round, with no gate on the owner's words.
 
+The same check reads each setup group of two or more tests on its
+own. Where two tests of one group ran at the same time, on the same
+clocks, the suite command ran the group on more than one worker, and
+the round fails with a setup group breach, whether or not the group
+holds a lock. A test support task fixes how the suite command runs
+the group: on one worker of its stack, its setup once, then its tests
+one after another, then its teardown once.
+
 ## Starting state
 
 Each setup group's setup builds the starting state its tests share,
@@ -489,7 +497,8 @@ three points:
   tests and setup groups of the failed round that the ranking puts
   first and that hold no speed acceptance at their current file. Their
   rewrites run in the round that must run anyway. A round whose only
-  failures are lock breaches or a failed setup gets no such read.
+  failures are lock breaches, setup group breaches, or a failed setup
+  gets no such read.
 
 Each round records each test's setup, call, and teardown seconds. The
 ranking orders the tests by each test's median call seconds, and the

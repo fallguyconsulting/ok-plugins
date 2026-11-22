@@ -106,12 +106,13 @@ changes none of it. You write no test and no product code.
   `--scope` for a thing inside one deployment, which binds within its
   stack, and `--scope machine-wide` for a thing every stack on the
   machine shares, such as one account at an outside service.
-- Where the file holds a setup group's setup and teardown and records
-  a group lock, check that the suite command reads the tests list's
-  `setup_groups`: that it runs each group's setup once before its
-  tests and its teardown once after them, on the stack the list
-  names, and starts the group only once it holds the group's `locks`,
-  each within its scope. Where it does not, change it: the command
+- Where the file holds a setup group's setup and teardown, check that
+  the suite command reads the tests list's `setup_groups`: that it
+  runs each group on one worker of the stack the list names, its
+  setup once before its tests, its tests one after another, and its
+  teardown once after them, and, where the group records group locks,
+  starts the group only once it holds the group's `locks`, each within
+  its scope. Where it does not, change it: the command
   with `.ok-planner/bin/tests declare --run "<the command>"`, or a
   file it runs where your task's files name that file. Where the
   change lies in a file your task's files do not name, record a

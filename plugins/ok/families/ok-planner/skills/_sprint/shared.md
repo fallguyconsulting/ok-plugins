@@ -365,7 +365,7 @@ difference there.
 | T1 | A test fails | A test the sprint runs fails in a whole-suite round, or stands failing since one, and no held promise or owner issue settles it. Filed by `tests reports`. | the scenario; the round; the output tail; whether it failed again when run alone |
 | T2 | A leftover count grew | A count `testing.leftovers` prints grew over a round: a test or the product left that kind of resource behind. Filed by `tests reports`. | the kind; the counts before and after; the round |
 | T3 | A product is slow | A speed reviewer found a test slow because the product is, a `perf:` entry: the site does work its answer does not use. Filed by `tests reports` only beside another failure of the latest whole-suite round, so its fix rides a round that runs anyway. | the site as path::function; what it does; how its cost grows; the cheaper behavior; the speed item |
-| T4 | A lock breach | The suite command ran two lock holders from two setup groups at the same time that hold one lock name within its scope, at least one of them exclusive, a `locks--` entry. Each holder is a test, holding its own locks while it runs, or a setup group, `group:<id>`, holding its group locks from its first test's start to its last test's end. Filed by `tests reports`. | the two holders, each a test or a setup group, and every test the breach concerns; each lock name they share with its scope and both modes; each one's stack, start, and end, and the clock that gave them; the round |
+| T4 | A lock or setup group breach | The suite command ran two lock holders from two setup groups at the same time that hold one lock name within its scope, at least one of them exclusive, a `locks--` entry. Each holder is a test, holding its own locks while it runs, or a setup group, `group:<id>`, holding its group locks from its first test's start to its last test's end. Or the suite command ran two tests of one setup group at the same time, a `groups--` entry, where it runs a group on one worker of its stack, lock or none. Filed by `tests reports`. | for a lock breach, the two holders, each a test or a setup group, and every test the breach concerns; each lock name they share with its scope and both modes; for a setup group breach, the group, its tests, and the first two that overlapped; each one's stack, start, and end, and the clock that gave them; the round |
 
 A C3 defect is fixed in the run by landing the delta: its fixer
 copies the delta's body into the artifact, or deletes the retired
@@ -1023,7 +1023,7 @@ rewrite missed.
 ### {{TEST-SUITE-RUN-CHECKS}}
 
 ```
-Run four checks of the project's suite run, each in the foreground,
+Run five checks of the project's suite run, each in the foreground,
 against the recorded tests where the scenario list records any, under
 the budget your steps name: the plan's budget of the sprint they
 name, or, where they name no sprint, the budget the scenario list
@@ -1115,6 +1115,20 @@ of those declares the name so.
    check that setup exits 0 and the scratch resource still stands,
    skip the readiness half, and name the skip. Remove the scratch
    resource on every exit, a failed check included.
+5. **One worker per setup group.** Find a recorded setup group of two
+   or more tests, lock or none, and a stack among `stacks` whose
+   budget workers, in `budget_stacks`, is 2 or more. Run two of its
+   tests on that stack: `.ok-planner/bin/tests run --only <the one>
+   <the other> --stack <the stack> --workers 2 --json`. Two workers
+   let the suite command run the two side by side, and it must not:
+   it runs a setup group on one worker of its stack, its setup once,
+   then its tests one after another, then its teardown once. Check the
+   two halves of check 1 for the two tests: they did not overlap, and
+   each line arrived as its test ended. Where no stack has budget
+   workers of 2 or more, run the two on the first stack among `stacks`
+   with no `--workers`, skip the overlap half, check the arrival half,
+   and name the skip. Where the scenario list records no setup group
+   of two or more tests, skip this check and name the skip.
 
 A check fails where a half it runs does not hold. What follows a
 failed check is your steps' own: they say it after this block.

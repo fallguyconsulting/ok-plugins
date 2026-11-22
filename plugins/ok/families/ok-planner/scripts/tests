@@ -735,8 +735,8 @@ file, and the stamp.
       support task on its file closed done since; under --round <n> it
       refuses unless round n is a closed
       whole-suite round that lists a failure, and refuses a round whose
-      only failures are lock breaches, locks-- entries, or tests whose
-      tail opens setup failed, faults of the suite command or its setup
+      only failures are lock breaches, locks-- entries, setup group
+      breaches, groups-- entries, or tests whose tail opens setup failed, faults of the suite command or its setup
       that no speed rewrite fixes. It refiles a speed task
       that closed short of done or with no verdict, or whose test is
       unsettled again, and refuses where two closed short of done or
@@ -843,7 +843,13 @@ file, and the stamp.
       an earlier release's, as one whose tests hold none, each test a
       setup group of its own. A lock breach clears once a later closed
       round reaches every test its tests names, as a rerun round's
-      failure does. It also lists
+      failure does. It also lists groups--<group> for each recorded
+      setup group two of whose tests ran at the same time, a setup group
+      breach, since the suite command runs a group on one worker of its
+      stack, its tests one after another: the same clocks decide it, its
+      tests every test of the group, and its tail names the first two
+      tests that overlapped, their times, and the clock that gave them.
+      A setup group breach clears as a lock breach does. It also lists
       perf:<scenario>:<speed item> for each scenario's latest
       product-slow speed verdict, in the sprint's run or its
       certification ledger, that no accepted fixes item of that run
@@ -926,7 +932,8 @@ file, and the stamp.
       no result (T1), each leftover count that grew in it (T2), each
       perf: entry tests
       failures lists among its failures, never a deferred one (T3), and
-      each locks-- entry of the round, a lock breach (T4),
+      each locks-- entry of the round, a lock breach, and each groups--
+      entry, a setup group breach (T4),
       each with entry, test, the failure's id, round, the round's
       number, files, the reaches of its tests, and site. A T1 report
       also carries rerun, passed or failed, from the first rerun round
@@ -1173,6 +1180,7 @@ GROUP_PHASE_FIELDS = (PHASE_FIELDS[0], PHASE_FIELDS[2])
 LEFTOVERS = "leftovers--"
 STOPPED = "stopped--"
 LOCKS_PREFIX = "locks--"
+GROUPS_PREFIX = "groups--"
 GROUP_HOLDER = "group:"
 WINDOW_SECTIONS = ("overlapped", "before", "ran", "earlier_in_group", "other_stacks", "unguarded_other_stacks")
 SETUP_FAILED = "setup failed"
@@ -4452,6 +4460,35 @@ def lock_failures(entry):
     return sorted(failures, key=lambda failure: failure["scenario"])
 
 
+# @decision: setup-groups-share-one-setup
+# @decision: round-failure-cleared-by-a-later-round
+def group_failures(entry):
+    holders = round_holders(entry)
+    failures = []
+    for group in (holder for holder in holders if holder["level"] == "group" and len(holder["members"]) > 1):
+        tests = [holder for holder in holders if holder["level"] == "test" and holder["group"] == group["group"]]
+        pairs = [(COMMAND_CLOCK, "command", a, b)
+                 for a, b in overlapping_pairs([test for test in tests if test["command"]],
+                                               lambda holder: holder["command"], lambda a, b: False)]
+        pairs += [(ARRIVAL_CLOCK, "arrival", a, b)
+                  for a, b in overlapping_pairs([test for test in tests if test["arrival"]],
+                                                lambda holder: holder["arrival"],
+                                                lambda a, b: bool(a["command"] and b["command"]))]
+        if not pairs:
+            continue
+        clock, span, a, b = pairs[0]
+        first, second = sorted((a, b), key=lambda holder: holder["id"])
+        failures.append({
+            "scenario": GROUPS_PREFIX + group["group"], "path": None, "name": None, "passed": False,
+            "seconds": None, "group": group["group"], "tests": sorted(group["members"]),
+            "tail": "round %d ran %s and %s of the setup group %s at the same time: %s from %ss to %ss and %s from "
+                    "%ss to %ss, %s; fix the suite command so it runs a setup group on one worker of its stack: its "
+                    "setup once, then its tests one after another, then its teardown once"
+                    % ((entry["round"], holder_text(first), holder_text(second), group["group"], first["id"])
+                       + first[span] + (second["id"],) + second[span] + (clock,))})
+    return sorted(failures, key=lambda failure: failure["scenario"])
+
+
 def round_header(record):
     return isinstance(record, dict) and "planned" in record
 
@@ -5374,7 +5411,8 @@ def round_failures(root, sprint, entry):
 
 # @decision: speed-read-at-three-points
 def suite_fault(failure):
-    return failure["scenario"].startswith(LOCKS_PREFIX) or (failure.get("tail") or "").startswith(SETUP_FAILED)
+    return failure["scenario"].startswith((LOCKS_PREFIX, GROUPS_PREFIX)) \
+        or (failure.get("tail") or "").startswith(SETUP_FAILED)
 
 
 # @decision: product-slow-fixes-ride-a-round-that-runs-anyway
@@ -5384,7 +5422,7 @@ def perf_rides(root, sprint, rounds):
 
 
 def entry_failures(entry):
-    return leftover_failures(entry) + stopped_failures(entry) + lock_failures(entry)
+    return leftover_failures(entry) + stopped_failures(entry) + lock_failures(entry) + group_failures(entry)
 
 
 def entry_tests(failure, entry):
@@ -5411,7 +5449,7 @@ def standing_entries(rounds):
         standing = [kept for kept in standing if not entry_cleared(kept[1], kept[2], entry)]
         rerun = (entry.get("kind") or "whole") != "whole"
         standing += [(dict(failure, round=entry["round"]), entry_tests(failure, entry),
-                      rerun or bool(failure.get("locks"))) for failure in entry_failures(entry)]
+                      rerun or bool(failure.get("locks") or failure.get("group"))) for failure in entry_failures(entry)]
     latest = {failure["scenario"]: failure for failure, _, _ in standing}
     return [latest[sid] for sid in sorted(latest)]
 
@@ -5818,7 +5856,7 @@ def suite_reports(root, sprint):
         reports += [suite_report(FAILING_TEST, failure, number, reached_files(reaches, failure["tests"]))
                     for failure in stopped_failures(whole)]
         reports += [suite_report(LOCK_BREACH, failure, number, reached_files(reaches, failure["tests"]))
-                    for failure in lock_failures(whole)]
+                    for failure in lock_failures(whole) + group_failures(whole)]
     for failure in perf_failures(root, sprint) if perf_rides(root, sprint, rounds) else []:
         sid = failure["scenario"][len(PERF_PREFIX):].rsplit(":", 1)[0]
         site = (failure.get("site") or "").split("::")[0]
@@ -7336,7 +7374,7 @@ def speed_refusal(root, sprint, run, source, live):
                 "files no speed task; in the build stages, read the ranking %s carries with --from state"
                 % (source, STATE))
     if all(suite_fault(failure) for failure in found):
-        return ("round %d lists only suite faults, %s: a lock breach or a failed setup is a fault of the suite "
+        return ("round %d lists only suite faults, %s: a lock breach, a setup group breach, or a failed setup is a fault of the suite "
                 "command or testing.setup, which no speed rewrite fixes, so the round files no speed task"
                 % (source, ", ".join(failure["scenario"] for failure in found)))
     return None

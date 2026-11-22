@@ -122,11 +122,11 @@ List each kind and setup pair with its count. Compare each pair with `testing.ru
 
 For each pair the suite command does not run inside the silence period, ask the owner, one question per turn, in prose: name the pair, its count, and what the command or the silence period lacks, and propose the change. The owner picks one: *change the command*, *change the setup*, *change the silence period*, or *neither*. Propose a change to the command or the setup before a longer silence period. On a change, run `.ok-planner/bin/tests declare --run "<the command>"`, `.ok-planner/bin/tests declare --setup "<the command>" --setup-silence <seconds>`, or `.ok-planner/bin/tests declare --silence <seconds>`, and compare every pair again. Where the owner changes neither, name that pair's tests to the owner in one list: each fails every run of the suite until a sprint's test planning rewrites it in a form the suite command runs, and its failures reach sprint certification as defects.
 
-Then run the suite run's four checks. Read them by path: the block under the `{{TEST-SUITE-RUN-CHECKS}}` heading of `.claude/skills/_sprint/shared.md`, as 3.4 takes `{{TEST-BUDGET-PROMPT}}` from its file. Run each as the block says. Say each check or half you skip, and why, in one line.
+Then run the suite run's five checks. Read them by path: the block under the `{{TEST-SUITE-RUN-CHECKS}}` heading of `.claude/skills/_sprint/shared.md`, as 3.4 takes `{{TEST-BUDGET-PROMPT}}` from its file. Run each as the block says. Say each check or half you skip, and why, in one line.
 
 For each check that fails, ask the owner, one question per turn, in prose: name the check and what it showed, and propose a change to the suite command or to the setup that meets it. The owner picks one: *change the command*, *change the setup*, or *neither*. On a change, run `.ok-planner/bin/tests declare --run "<the command>"` or `.ok-planner/bin/tests declare --setup "<the command>" --setup-silence <seconds>`, and run that check again. Where the owner changes neither, tell the owner in one line that whole-suite rounds can fail on that fault where neither the product nor a test is at fault.
 
-The step ends when the suite command runs every pair inside the silence period and passes each of the four checks, or the owner has chosen *neither* for each pair it does not run and each check it fails. A skipped check or half does not hold the step open.
+The step ends when the suite command runs every pair inside the silence period and passes each of the five checks, or the owner has chosen *neither* for each pair it does not run and each check it fails. A skipped check or half does not hold the step open.
 
 ## 4. Report
 

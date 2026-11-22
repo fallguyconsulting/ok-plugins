@@ -102,7 +102,7 @@ committed tree: stage it never. Never run
 budget names <s>), workers <each stack's name>: <n> (the budget
 names <w>), ...; <lowered for the constraint, or from the budget, or
 from this machine's record>: each stack's sizing, <l> limits, and the
-suite run's four checks hold<; each check or half you skipped, and
+suite run's five checks hold<; each check or half you skipped, and
 why>" --staged <file> ...`, or `--outcome blocked
 --result "<the check that failed, and what it showed>"`. Where the
 scenario list records no test, the result names those skips in one
