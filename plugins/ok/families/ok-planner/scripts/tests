@@ -1371,7 +1371,7 @@ def load_sibling(name):
 review = load_sibling("review")
 sweep = load_sibling("docker-sweep")
 TEST_PLANS = os.path.join(ESTATE, "test-plans")
-PLANNED_KINDS = ("sprint", "test-sprint")
+PLANNED_KINDS = ("sprint", "refactor-ops", "test-sprint")
 
 
 def project_root():

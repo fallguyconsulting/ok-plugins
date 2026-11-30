@@ -40,6 +40,13 @@ REFACTOR_OWED = os.path.join(PLANNER_ESTATE, "refactor-ops-owed.json")
 REFACTOR_OWED_LOCK = "refactor-ops.lock"
 OWED_FIELDS = ("at", "reasons", "version")
 OWED_RESTORE = "only true-up's owe mode and /refactor-ops write it, so restore it from git"
+FREEFORM_RECORD = os.path.join(PLANNER_ESTATE, "freeform.jsonl")
+FREEFORM_LOCK = "freeform.lock"
+FREEFORM_FIELDS = ("at", "files", "id", "request")
+FREEFORM_FILE_FIELDS = ("blob", "path")
+FREEFORM_RESTORE = "only `review freeform` writes it, so restore it from git"
+FREEFORM_PATH = re.compile(r"^\.ok-planner/design/(concepts|stories|decisions)/[a-z0-9][a-z0-9-]*\.md$")
+BLOB_NAME = re.compile(r"^[0-9a-f]{40,64}$")
 ESTATE = os.path.join(PLANNER_ESTATE, "review")
 CONFIG_PATH = os.path.join(ESTATE, "config.json")
 CATALOG_DIR = os.path.join(ESTATE, "catalog")
@@ -66,7 +73,7 @@ OWNER_PATHS = (
     ("record", (
         ".ok-planner/sprints/", ".ok-planner/doc-sprints/", ".ok-planner/doc-state/", ".ok-planner/history/",
         ".ok-planner/test-sprints/", ".ok-planner/test-state.json", ".ok-planner/true-up-standing.json",
-        REFACTOR_OWED,
+        REFACTOR_OWED, FREEFORM_RECORD,
         ".ok-planner/sketches/", ".ok-planner/discoveries/",
         ".ok-planner/review/runs/", ".ok-planner/tasks/", ".ok-planner/.cache/", ".ok-planner/review/rotation.json",
         ".ok-planner/issues.jsonl", ".ok-planner/closed-issues.jsonl", ".ok-planner/closed-records.jsonl",
@@ -84,12 +91,14 @@ CATALOG_TOC = os.path.join(".ok-planner", "bin", "catalog-toc")
 SPRINTS = os.path.join(".ok-planner", "sprints")
 ARCHIVED_SPRINTS = os.path.join(".ok-planner", "history", "sprints")
 CLOSED_RECORDS = os.path.join(".ok-planner", "closed-records.jsonl")
-CLOSED_KINDS = ("sprint", "doc-sprint", "test-sprint", "sketch", "archived")
-COMMITTED_KINDS = ("sprint", "doc-sprint", "test-sprint")
-LIVE_FOLDERS = {"sprint": SPRINTS, "doc-sprint": os.path.join(".ok-planner", "doc-sprints")}
+REFACTOR_OPS_KIND = "refactor-ops"
+SPRINT_KINDS = ("sprint", REFACTOR_OPS_KIND)
+CLOSED_KINDS = ("sprint", REFACTOR_OPS_KIND, "doc-sprint", "test-sprint", "sketch", "archived")
+COMMITTED_KINDS = ("sprint", REFACTOR_OPS_KIND, "doc-sprint", "test-sprint")
+LIVE_FOLDERS = {"sprint": SPRINTS, REFACTOR_OPS_KIND: SPRINTS, "doc-sprint": os.path.join(".ok-planner", "doc-sprints")}
 CLOSED_RECORDS_LOCK = "closed-records.lock"
 CLOSED_RECORD_FIELDS = ("kind", "name", "commit")
-CONFIG_FREE_VERBS = ("close", "closed", "owed")
+CONFIG_FREE_VERBS = ("close", "closed", "owed", "freeform")
 CERTIFIED_MARK = "-certified.txt"
 STOP_RECORD = "-stopped.txt"
 SPRINT_RUN = "-run.jsonl"
@@ -106,6 +115,8 @@ REFACTOR_OPS_SCOPE = "Scope: refactor-ops"
 OWED_LINE = "Owed:"
 OWED_NONE = "none"
 DEFECTS_HEADING = "## Defects"
+FREEFORM_HEADING = "## Freeform work"
+FREEFORM_LINE = re.compile(r"^- `([1-9][0-9]*)` `([^`\s]+)`: \S")
 STORY_CITATION = re.compile(r"(?<![@\w-])story:([a-z0-9][a-z0-9-]*)")
 STORY_DELTA_OPERATIONS = ("New", "Amend")
 SPRINT_STORY_SET = "the sprint's new and changed stories"
@@ -140,7 +151,8 @@ BLOCK_HEADER = re.compile(r"^Task prompt \(profile [^)]+\):\s*$")
 VERB_HELP = {
     "files": "list the code files in the run's population",
     "owner": "print who owns each path: project, suite, corpus, declaration, or record",
-    "changed": "list the files added, changed, or deleted since a base commit",
+    "changed": ("list the files added, changed, or deleted since a base commit, less each file whose every change since "
+                "then a refactor-ops run's closing commit made"),
     "checks": "file one exec task per configured check over the files changed since a base commit",
     "snapshot": "save the blob of every file a fix round may touch",
     "prompt": "assemble a prompt from its template into a file",
@@ -171,10 +183,14 @@ VERB_HELP = {
                   "with no other check and no mark; while the sprint's -stopped.txt stop record stands, print SPRINT "
                   "STOPPED with its reason, check nothing else, and exit 3; on SPRINT COMPLETE for a sprint whose "
                   "## Tests holds Scope: refactor-ops, first clear from .ok-planner/refactor-ops-owed.json each area "
-                  "its Owed: line names at the at stamp the record still holds, and print a cleared: line"),
-    "close": ("record one closed sprint, documentation sprint, test sprint, sketch, or archived name in the "
+                  "its Owed: line names at the at stamp the record still holds, and print a cleared: line; on SPRINT COMPLETE "
+                  "for a sprint whose ## Freeform work lists entries, first clear from .ok-planner/freeform.jsonl each "
+                  "entry it lists at the at stamp the record still holds, and print a cleared: line"),
+    "close": ("record one closed sprint, refactor-ops run, documentation sprint, test sprint, sketch, or archived name in the "
               "closed-record ledger, .ok-planner/closed-records.jsonl"),
     "closed": "list the closed-record ledger's entries in the order they were written",
+    "freeform": ("add, list, or clear the freeform record's entries, .ok-planner/freeform.jsonl: one entry per "
+                 "corpus edit the owner approved outside a sprint, with each file it wrote and that file's blob"),
 }
 
 
@@ -458,12 +474,30 @@ def listed_changes(root, base, beside=()):
     return kinds
 
 
+# @decision: refactor-ops-runs-as-a-generated-sprint
+# @decision: next-sprint-carries-freeform-work
+def certified_run_paths(root, base):
+    runs = [entry["commit"] for entry in closed_records(root, REFACTOR_OPS_KIND)]
+    if not runs:
+        return set()
+    only_runs, commit = {}, None
+    for line in git_lines(root, "log", "--format=%x00%H", "--name-only", "--no-renames", "--relative",
+                          base + "..HEAD", "--", "."):
+        if line.startswith("\0"):
+            commit = line[1:]
+            continue
+        only_runs[line] = only_runs.get(line, True) and any(commit.startswith(run) for run in runs)
+    uncommitted = set(git_lines(root, "diff", "--name-only", "--relative", "HEAD", "--", "."))
+    return {path for path, certified in only_runs.items() if certified} - uncommitted
+
+
 def changed_files(root, config, base, outside=()):
     kinds = listed_changes(root, base, sorted(set(outside) | set(declared_folders(root))))
+    certified = certified_run_paths(root, base)
     return {
         path: kind for path, kind in sorted(kinds.items())
         if not matches_any(path, config["exclude"]) and not matches_any(path, config["test_patterns"])
-        and not left_alone(root, path, base)
+        and not left_alone(root, path, base) and path not in certified
     }
 
 
@@ -2104,6 +2138,11 @@ def cmd_close(args, root, config):
     if folder and not os.path.isfile(os.path.join(root, folder, args.name)):
         raise ReviewError("no %s %s stands in %s/: record the close before the archive step moves it"
                           % (args.kind, args.name, folder))
+    if args.kind in SPRINT_KINDS:
+        scoped = REFACTOR_OPS_KIND if refactor_ops_run(root, os.path.join(SPRINTS, args.name)) else "sprint"
+        if scoped != args.kind:
+            raise ReviewError("%s is a %s by its ## Tests scope: record it with review close --kind %s"
+                              % (args.name, scoped, scoped))
     recorded = record_closes(root, [entry])[0]
     if recorded["commit"]:
         print("closed: %s %s at %s" % (recorded["kind"], recorded["name"], recorded["commit"]))
@@ -2118,6 +2157,158 @@ def cmd_closed(args, root, config):
         return
     for entry in entries:
         print("%s\t%s\t%s" % (entry["kind"], entry["name"], entry["commit"] or "-"))
+
+
+def freeform_entry_defect(entry):
+    if not isinstance(entry, dict) or tuple(sorted(entry)) != FREEFORM_FIELDS:
+        return "is not an object of %s alone" % ", ".join(FREEFORM_FIELDS)
+    if not isinstance(entry["id"], int) or isinstance(entry["id"], bool) or entry["id"] < 1:
+        return "carries the id %r, not a whole number from 1" % (entry["id"],)
+    if not isinstance(entry["at"], str) or not entry["at"].strip():
+        return "carries no at stamp"
+    if not isinstance(entry["request"], str) or not entry["request"].strip():
+        return "carries no request"
+    files = entry["files"]
+    if not isinstance(files, list) or not files:
+        return "carries no list of files"
+    for held in files:
+        if not isinstance(held, dict) or tuple(sorted(held)) != FREEFORM_FILE_FIELDS:
+            return "carries a file that is not an object of %s alone" % ", ".join(FREEFORM_FILE_FIELDS)
+        if not isinstance(held["path"], str) or not FREEFORM_PATH.match(held["path"]):
+            return "names %r, not a concept, story, or decision file under .ok-planner/design/" % (held["path"],)
+        if held["blob"] is not None and not (isinstance(held["blob"], str) and BLOB_NAME.match(held["blob"])):
+            return "carries the blob %r for %s, not a git blob id or null" % (held["blob"], held["path"])
+    if len({held["path"] for held in files}) != len(files):
+        return "names one file twice"
+    return None
+
+
+# @decision: owner-approves-corpus-edits-outside-a-sprint
+def freeform_entries(root):
+    entries = []
+    for number, line in enumerate((read_text(root, FREEFORM_RECORD) or "").split("\n"), 1):
+        if not line.strip():
+            continue
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            entry = None
+        defect = freeform_entry_defect(entry)
+        if defect:
+            raise ReviewError("%s line %d %s; %s" % (FREEFORM_RECORD, number, defect, FREEFORM_RESTORE))
+        entries.append(entry)
+    if len({entry["id"] for entry in entries}) != len(entries):
+        raise ReviewError("%s names one id twice; %s" % (FREEFORM_RECORD, FREEFORM_RESTORE))
+    return entries
+
+
+def drop_freeform(root, chosen):
+    with open(os.path.join(issues.tasks.cache_dir(root), FREEFORM_LOCK), "a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        entries = freeform_entries(root)
+        dropped = chosen(entries)
+        kept = [entry for entry in entries if entry not in dropped]
+        if not dropped:
+            return dropped
+        if kept:
+            issues.write_records(os.path.join(root, FREEFORM_RECORD), freeform_text(kept))
+        else:
+            os.remove(os.path.join(root, FREEFORM_RECORD))
+    return dropped
+
+
+def sprint_freeform(sprint, lines):
+    stamps = {}
+    for _, line in unfenced_lines(section_lines(lines, FREEFORM_HEADING) or []):
+        if not line.startswith("- "):
+            continue
+        found = FREEFORM_LINE.match(line)
+        if not found or int(found.group(1)) in stamps:
+            raise ReviewError("%s's %s line %r is no entry named once: write - `<entry id>` `<at>`: <request>, one "
+                              "line per entry /plan-sprint's Reconcile carried" % (sprint, FREEFORM_HEADING, line))
+        stamps[int(found.group(1))] = found.group(2)
+    return stamps
+
+
+def print_freeform_cleared(root, stamps):
+    cleared = drop_freeform(root, lambda entries: [
+        entry for entry in entries if stamps.get(entry["id"]) == entry["at"]])
+    if cleared:
+        print("cleared: %s: entries %s" % (FREEFORM_RECORD, ", ".join(str(entry["id"]) for entry in cleared)))
+    else:
+        print("cleared: nothing: %s holds no entry the sprint's %s names at its at stamp"
+              % (FREEFORM_RECORD, FREEFORM_HEADING))
+
+
+def freeform_text(entries):
+    return "".join(json.dumps(entry, sort_keys=True) + "\n" for entry in entries)
+
+
+def freeform_file(root, path):
+    rel = os.path.normpath(os.path.relpath(os.path.abspath(path), root) if os.path.isabs(path) else path)
+    if not FREEFORM_PATH.match(rel):
+        raise ReviewError("%s is not a concept, story, or decision file under .ok-planner/design/: the freeform "
+                          "record covers the design corpus alone, and every other kind changes only through a sprint"
+                          % path)
+    if os.path.isfile(os.path.join(root, rel)):
+        return {"path": rel, "blob": stored_blob(root, rel)}
+    if not git_lines(root, "ls-files", "--", rel) and not git_lines(root, "ls-tree", "--name-only", "HEAD", "--", rel):
+        raise ReviewError("%s stands neither in the working tree nor in git: name a file the approved edit wrote "
+                          "or deleted" % rel)
+    return {"path": rel, "blob": None}
+
+
+# @decision: owner-approves-corpus-edits-outside-a-sprint
+# @concept: freeform-work
+def cmd_freeform_add(args, root, config):
+    request = " ".join(args.request.split())
+    if not request:
+        raise ReviewError("review freeform add needs --request, the freeform request in one sentence")
+    files = [freeform_file(root, path) for path in args.paths]
+    if len({held["path"] for held in files}) != len(files):
+        raise ReviewError("review freeform add names one file twice")
+    with open(os.path.join(issues.tasks.cache_dir(root), FREEFORM_LOCK), "a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        entries = freeform_entries(root)
+        entry = {
+            "id": max((held["id"] for held in entries), default=0) + 1,
+            "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "request": request,
+            "files": files,
+        }
+        issues.write_records(os.path.join(root, FREEFORM_RECORD), freeform_text(entries + [entry]))
+    print("recorded freeform entry %d: %s" % (entry["id"], ", ".join(
+        "%s at %s" % (held["path"], held["blob"] or "deleted") for held in files)))
+
+
+# @concept: freeform-work
+def cmd_freeform_list(args, root, config):
+    entries = freeform_entries(root)
+    if args.json:
+        print(json.dumps(entries, indent=1, sort_keys=True))
+        return
+    if not entries:
+        print("no freeform entries")
+        return
+    for entry in entries:
+        print("%d\t%s\t%s" % (entry["id"], entry["at"], entry["request"]))
+        for held in entry["files"]:
+            print("\t%s\t%s" % (held["path"], held["blob"] or "deleted"))
+
+
+# @decision: next-sprint-carries-freeform-work
+def cmd_freeform_clear(args, root, config):
+    named = set(args.ids)
+
+    def chosen(entries):
+        missing = sorted(named - {entry["id"] for entry in entries})
+        if missing:
+            raise ReviewError("the freeform record %s lists no entry %s" % (
+                FREEFORM_RECORD, ", ".join(str(number) for number in missing)))
+        return [entry for entry in entries if entry["id"] in named]
+
+    drop_freeform(root, chosen)
+    print("cleared freeform entries %s" % ", ".join(str(number) for number in sorted(named)))
 
 
 def folder_path(root, path, folder):
@@ -2628,7 +2819,7 @@ def listed_defect_failures(root, sprint, sprint_lines, ledger):
 # @decision: archive-read-by-nothing
 def certified_without_config(root, sprint):
     name = os.path.basename(sprint)
-    entry = closed_entry(root, "sprint", name)
+    entry = next(filter(None, (closed_entry(root, kind, name) for kind in SPRINT_KINDS)), None)
     if entry:
         return terminal_verdict(sprint, entry)
     live = folder_path(root, sprint, SPRINTS)
@@ -2649,6 +2840,7 @@ def cmd_certified(args, root, config):
     if refusal:
         return certified_verdict(root, sprint, [refusal], UNAPPROVED_STEP)
     owed = sprint_owed(sprint, text.split("\n")) if refactor_ops_run(root, sprint) else None
+    carried = sprint_freeform(sprint, text.split("\n"))
     count, deltas = delta_failures(root, sprint, text.split("\n"))
     enabled = testing_enabled(root)
     ledger, stuck, driven, required, story_set, certification = certification_failures(root, sprint, enabled)
@@ -2674,6 +2866,9 @@ def cmd_certified(args, root, config):
     if owed is not None and not failures:
         # @decision: refactor-ops-routes-fixes-by-reach
         print_cleared(root, owed)
+    if carried and not failures:
+        # @decision: next-sprint-carries-freeform-work
+        print_freeform_cleared(root, carried)
     return certified_verdict(root, sprint, failures)
 
 
@@ -2908,6 +3103,20 @@ def build_parser():
     closed.add_argument("--kind", choices=CLOSED_KINDS, help="list only the entries of this kind")
     closed.add_argument("--json", action="store_true", help="print the entries as one JSON array of kind, name, and commit")
     closed.set_defaults(run=cmd_closed)
+
+    freeform = add_verb("freeform")
+    acts = freeform.add_subparsers(dest="act", required=True, metavar="act")
+    freeform_add = acts.add_parser("add", help="record one approved edit: the request and each corpus file it wrote")
+    freeform_add.add_argument("--request", required=True, help="the freeform request, in one sentence")
+    freeform_add.add_argument("paths", nargs="+", help="each concept, story, or decision file the approved edit "
+                              "wrote or deleted, relative to the project root")
+    freeform_add.set_defaults(run=cmd_freeform_add)
+    freeform_list = acts.add_parser("list", help="list the entries in the order they were written")
+    freeform_list.add_argument("--json", action="store_true", help="print the entries as one JSON array")
+    freeform_list.set_defaults(run=cmd_freeform_list)
+    freeform_clear = acts.add_parser("clear", help="remove the named entries, once a sprint has carried them")
+    freeform_clear.add_argument("ids", nargs="+", type=int, help="the ids of the entries to remove")
+    freeform_clear.set_defaults(run=cmd_freeform_clear)
 
     return parser
 

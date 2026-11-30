@@ -433,7 +433,12 @@ both named above.
    settings file, corpus file, or record is not on the list; step 1
    reads each artifact a delta names. It includes the files under each
    folder the sprint lists under `## Paths outside the project root`,
-   as paths starting `../`. Read each file's diff with
+   as paths starting `../`. It leaves out each file whose every change
+   since the base a refactor-ops run's closing commit made: that run's
+   own certification certified it. For a listed file a refactor-ops
+   run's closing commit also changed, judge only the rest of its
+   change; `.ok-planner/bin/review closed --kind refactor-ops --json`
+   lists those commits. Read each file's diff with
    `git diff <base> -- <path>`, run from the project root, and each
    added file whole.
 3. Every changed file in full, as it stands now, and each changed

@@ -4499,7 +4499,7 @@ def ledger_entries():
     return carried_review().closed_records(root) if migration is None else migration["entries"]
 
 
-HELD_FOLDERS = dict(ARCHIVED_RECORD_KINDS, sketch=archive_name(ARCHIVED_SKETCHES))
+HELD_FOLDERS = dict(ARCHIVED_RECORD_KINDS, sketch=archive_name(ARCHIVED_SKETCHES), **{"refactor-ops": ARCHIVED_RECORD_KINDS["sprint"]})
 FREE_PATH_SUFFIX = re.compile(r"\d+(?:[.-]|$)")
 
 
@@ -4511,7 +4511,7 @@ def held_archive_names():
             names.add(entry["name"])
             continue
         names.add("%s/%s" % (HELD_FOLDERS[entry["kind"]], entry["name"]))
-        if entry["kind"] in ARCHIVED_RECORD_KINDS:
+        if entry["kind"] != "sketch":
             companions.add("%s/%s-" % (HELD_FOLDERS[entry["kind"]], entry["name"][:-len(".md")]))
     parents = {name.rsplit("/", n)[0] for name in names | companions for n in range(1, name.count("/") + 1)}
     return frozenset(names), tuple(sorted(companions)), frozenset(parents)

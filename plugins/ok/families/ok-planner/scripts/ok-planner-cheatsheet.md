@@ -13,7 +13,9 @@ needs:
 - **`design/` — source of truth, read freely.** Concepts, stories,
   decisions: the project's durable model, same weight as code. What it
   commits to changes only by applying an approved sprint's corpus
-  deltas; `/converge` and `/triage-issues` edit no corpus file,
+  deltas, or by an edit the owner approves in freeform work, as
+  "Freeform work" below says; `/converge` and `/triage-issues` edit
+  no corpus file,
   except that sprint certification lands an approved delta of its
   own sprint that execution missed, the one corpus write a review
   run makes. Code
@@ -47,15 +49,15 @@ needs:
   holds records, out of context by default.
 - **`docspec/` — the documentation orders, read freely.** One docspec
   per kind of documentation the project keeps, as "Documentation"
-  below says. A docspec is owner intent: like `design/`, it changes
-  only by applying an approved sprint's delta. Its index,
+  below says. A docspec is owner intent: it changes only by applying
+  an approved sprint's delta. Its index,
   `.ok-planner/docspec.md`, is generated:
   `.ok-planner/bin/catalog-toc` rewrites it.
 - **`surface/surface.md` — the surface intent, read freely.** Owner
   intent for the public surface, changed only by applying an approved
   sprint's delta, as "The public surface" below says.
 - **`sprints/`, `doc-sprints/`, `doc-state/`, `test-state.json`,
-  `true-up-standing.json`, `refactor-ops-owed.json`, `closed-records.jsonl`, `closed-issues.jsonl`, `test-plans/`,
+  `true-up-standing.json`, `refactor-ops-owed.json`, `freeform.jsonl`, `closed-records.jsonl`, `closed-issues.jsonl`, `test-plans/`,
   `sketches/`, `discoveries/`, `history/` — records, out of context
   by default.** Do not read them to understand the project, include
   them in general exploration, or reconcile them with current code. A
@@ -68,11 +70,14 @@ needs:
   match that the agent answered stands, which only true-up writes.
   `refactor-ops-owed.json` names each area of the vendored guidance
   whose change makes a `/refactor-ops` run owed: true-up writes it, and
-  the certification of a refactor-ops run clears it. `sketches/` is speculative future thinking (written by
+  the certification of a refactor-ops run clears it. `freeform.jsonl`,
+  the freeform record, lists each corpus edit the owner approved in
+  freeform work: only `.ok-planner/bin/review freeform` writes it, and
+  the certification of the sprint that carries an entry clears it. `sketches/` is speculative future thinking (written by
   `/sketch`). `discoveries/` holds the corpus audit `/discover-design`
   writes, until a sprint takes it up. The closed-record ledger,
-  `closed-records.jsonl`, lists each closed sprint, documentation
-  sprint, and earlier release's test sprint with its closing commit,
+  `closed-records.jsonl`, lists each closed sprint, refactor-ops run,
+  documentation sprint, and earlier release's test sprint with its closing commit,
   each archived sketch's name, and each name true-up moved into the
   archive. The closed-issue file, `closed-issues.jsonl`, holds the
   closed issues' records, and the test-plan folder, `test-plans/`,
@@ -89,8 +94,8 @@ needs:
 - **`subjects/`, `practices/` — the coding standards, read freely.**
   The project's own coding policies: a subject names an enumerable
   population of constructs, and a practice says what the code does
-  about some of its members. Like `design/`, they change only by
-  applying an approved sprint's corpus deltas, and code cites them with
+  about some of its members. They change only by applying an
+  approved sprint's corpus deltas, and code cites them with
   `@subject:` / `@practice:` annotations. Their TOCs, `subjects.md` and
   `practices.md`, are generated: `.ok-planner/bin/catalog-toc` rewrites
   them. `practice-definitions.md` carries the authoring rules, and
@@ -201,6 +206,42 @@ ledger, then moves each artifact to its same-named folder under
 `history/` (a sprint with its `-completion` report). `/plan-docs`
 reads the closing commits the ledger lists for intent. The full
 execution shape is in `.ok-planner/CLAUDE.md`.
+
+## Freeform work
+
+Freeform work is a feature built outside any sprint whose corpus
+edits the owner approved while it was built. No command starts or
+ends it: this rule binds every session that builds a feature outside
+a sprint. Before you write its code, ask whether the feature bears on
+the design corpus: whether it contradicts what a live concept, story,
+or decision commits to, retires or bypasses a mechanism one names, or
+adds something load-bearing the corpus says nothing about. Where none
+holds, say so in one line and build. Where one holds, or you meet one
+mid-build, stop at that point and:
+
+1. Draft the corpus edits that state the feature, under the artifact
+   rules in `.claude/skills/_shared/artifact-definitions.md`: a story
+   for each outcome the feature promises, since the next sprint's
+   test planners plan from those outcomes; a concept for a new
+   load-bearing noun; a decision for a tradeoff the feature takes.
+2. Show the owner the edits before any code. The owner approves,
+   changes, or declines each. Write an approved edit at once, run
+   `python3 .ok-planner/bin/catalog-toc`, and record the approval:
+   `.ok-planner/bin/review freeform add --request "<the request in
+   one sentence>" <each corpus file the edit wrote or deleted>`.
+   Write no declined edit: the code still lands, and the next
+   `/plan-sprint` finds it as out-of-band work.
+3. Build under the coding rules, and leave the annotations. Write no
+   test. Run the lint and stage your paths by name.
+
+The route covers concepts, stories, and decisions alone: the coding
+standards, the docspecs, and the surface intent change only through a
+sprint. The next `/plan-sprint` carries each recorded entry as if it
+had planned it: its sign-off reviews each edit as a delta, its code
+planner reviews the built code and plans any refactor or rewrite, its
+test scope takes the entry's stories with no offer, and its sprint
+certification reviews the code, drives the stories, and clears the
+entry.
 
 ## Defect issues
 

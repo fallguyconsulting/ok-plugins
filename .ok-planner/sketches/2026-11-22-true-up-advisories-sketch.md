@@ -57,7 +57,7 @@ The first entries:
 | id | Candidates | Judge | Fix |
 |---|---|---|---|
 | `code-map-in-memory-file` | A project-owned memory file (`CLAUDE.md`, `AGENTS.md`, a project rules file under `.claude/rules/`) over a size, or one that names many tree paths | Does the file list where code lives, routes, storage layouts, or settings that the code already shows? | Delete the map. Keep what the code cannot show. |
-| `commands-outside-config` | A memory file with shell command blocks; `testing.run` or `stack` unset | Does the file give a command that a suite configuration key or a check should hold? | Move each command into `testing.run`, `stack`, or `checks`, and delete it from the prose. |
+| `commands-outside-config` | A memory file with shell command blocks. An unset `testing.run` or `stack` is no candidate: a project with testing off, or with no stack, does nothing wrong | Does the file give a command that a suite configuration key or a check should hold? | Move each command into `testing.run`, `stack`, or `checks`, and delete it from the prose. |
 | `ancestor-claude-md` | Today's ancestor check, unchanged | None: the match decides | List the file under `claudeMdExcludes`. |
 
 ### Each true-up
@@ -66,9 +66,12 @@ The first entries:
    in diagnose, and prints one `ADVISORY` block per candidate: the id,
    the version, the site, and the judge question.
 2. **Skip answered pairs.** The core asks `.ok-planner/bin/issues` for an
-   open issue or a retired issue that names the same advisory id and
-   site. It skips a candidate where it finds one, unless the retired
-   issue names a lower version than the catalog's.
+   issue that names the same advisory id and site and is open, retired,
+   or promoted into a sprint the closed-record ledger does not yet list
+   as closed. It skips a candidate where it finds one, unless the
+   retired issue names a lower version than the catalog's. The promoted
+   case covers the time between planning and the sprint's close, while
+   the fix is planned but not yet built.
 3. **Judge.** The agent running `/ok` reads each remaining candidate's
    site and answers the judge question: present or not present. The
    answer goes through the core's `resolve` mode, as the answers to
@@ -92,9 +95,8 @@ The first entries:
   keeps it quiet until the site moves or the suite raises the version.
 - **A fix that holds** stops the advisory on its own, because the
   candidate match or the judge no longer finds it.
-- **A fix that did not hold** comes back: the promoted issue is closed,
-  not open and not retired, so step 2 does not skip it, and true-up
-  files it again.
+- **A fix that did not hold** comes back: once the promoting sprint
+  closes, step 2 no longer skips the pair, and true-up files it again.
 
 ## How to build it
 
@@ -119,8 +121,8 @@ All changes land in the canonical files under `plugins/ok/`.
 
 ## How to check it
 
-On a throwaway project with a code map in `CLAUDE.md`, a command block,
-and `stack` unset:
+On a throwaway project with a code map in `CLAUDE.md` and a block of
+commands that `testing.run` or `stack` should hold:
 
 - The first true-up files two advisory issues, and the report names
   both.

@@ -60,6 +60,12 @@ whose benefit passes through a party outside the product gets a work
 item that builds its local stand-in. State real dependencies between
 items. Sequencing is the executor's job.>
 
+<A carried work item is freeform work Reconcile carried, one per entry
+under `## Freeform work`. Its first line reads `Built: freeform entry
+<entry id>, by <the commits or files that built it>`, and it names the
+stories it realizes and states the request as its outcome. Code
+planning decides whether execution changes its code.>
+
 ## Defects
 
 <One line per defect issue the owner took at Frame, in this form:>
@@ -71,6 +77,20 @@ defect gets no work item, no code planning, and no test scope. Sprint
 certification takes up each listed issue as a report, fixes it with
 the sprint's other defects, and its owner list closes each fixed
 one.>
+
+## Freeform work
+
+<One line per entry of the freeform record, `.ok-planner/freeform.jsonl`,
+that Reconcile carried, in this form, the id and the at stamp as
+`.ok-planner/bin/review freeform list --json` prints them:>
+
+- `<entry id>` `<at>`: <request>
+
+<Omit the section when the sprint carries no freeform work. Each file
+an entry wrote is a delta of this sprint, and each entry has one
+carried work item. On `SPRINT COMPLETE`, `.ok-planner/bin/review
+certified` removes each listed entry from the record, where the record
+still holds it at that at stamp.>
 
 ## Tests
 
@@ -187,8 +207,8 @@ No review runs during the build.
    archive and the commit below as one owner act, as step 13 does.
    Otherwise go on to step 3.
    Where no base stands, sprint certification reads the change from
-   the base commit, so the tree holds nothing but this sprint's work
-   from here on. The planning session leaves its own files
+   the base commit, so from here on the tree holds nothing but this
+   sprint's work and the work committed since the last sprint closed. The planning session leaves its own files
    uncommitted: this file, its delta sidecar,
    `.ok-planner/release-boundaries.md`, the intake's two files
    (`.ok-planner/issues.jsonl` and
@@ -196,8 +216,21 @@ No review runs during the build.
    `.ok-planner/closed-records.jsonl`, and the sketches and the
    discovery it archived. Where `git status --porcelain` lists a path
    outside `.ok-planner/`, stop, naming those paths, because
-   certification would count them as this sprint's work. Otherwise
-   write the output of `git rev-parse HEAD` to the base file.
+   certification would count them as this sprint's work. Where
+   `.ok-planner/bin/review scope --sprint <this sprint's path>` prints
+   `refactor-ops`, write the output of `git rev-parse HEAD` to the
+   base file: a refactor-ops run returns each file it changed outside
+   its bounds to the base, so its base never reaches back. Otherwise
+   run `.ok-planner/bin/review closed --kind sprint --json`, and write
+   the `commit` of the last entry it prints, the closing commit of the
+   newest closed sprint, to the base file. A refactor-ops run's close
+   is an entry of the kind `refactor-ops`, so the base passes over it. Where it prints no entry,
+   write the output of `git rev-parse HEAD`. The base reaches back to
+   the last sprint's close, so certification reviews every change
+   since then beside this sprint's build: the freeform work this
+   sprint carries, and any other work done out of band. `review
+   changed` leaves out each file only a refactor-ops run's closing
+   commit changed: that run's certification certified it.
 
 3. Open the run. Where `.ok-planner/sprints/<sprint-name>-run.jsonl`
    stands, the run resumes: run `tasks use <that path>`, which also
@@ -292,7 +325,12 @@ No review runs during the build.
    `.ok-planner/docspec.md`, every one of which
    `python3 .ok-planner/bin/catalog-toc` regenerates), so two
    delta-bearing stages overlap. Stages with disjoint files run together. Apply a
-   delta no work item implements in a stage of its own.
+   delta no work item implements in a stage of its own. A delta whose
+   body already matches its file, as a carried freeform edit's does
+   where sign-off changed nothing, needs no stage. A carried work item
+   whose notes say `None. The freeform code holds.` needs no stage
+   either: its code is built, and certification reads it from the
+   base.
    Where step 3a assembled a plan, file one build task per time
    control its summary lists (`.ok-planner/bin/tests plan --sprint
    <this sprint's path> --show`), which builds that control as
@@ -584,10 +622,15 @@ presentation. On the owner's yes:
    planned story's test stamp, the scenario list, the speed ranking,
    the speed acceptances, and the `reaches` lists into
    `.ok-planner/test-state.json`.
-5. Run `.ok-planner/bin/review close --kind sprint --name <this
+5. Run `.ok-planner/bin/review close --kind <kind> --name <this
    file's name> --commit <the closing commit's sha>` and show its
-   output whole. It records the sprint's close in the closed-record
-   ledger, `.ok-planner/closed-records.jsonl`.
+   output whole, `<kind>` being `refactor-ops` where
+   `.ok-planner/bin/review scope --sprint <this sprint's path>` prints
+   `refactor-ops`, and `sprint` otherwise. It records the sprint's
+   close in the closed-record ledger,
+   `.ok-planner/closed-records.jsonl`. The next sprint's baseline and
+   base pass over a `refactor-ops` entry, and read its closing commit
+   as process work this run certified.
 6. Where `<sprint-name>-plan.json` stands beside this file, run
    `mkdir -p .ok-planner/test-plans`, then move the plan into
    `.ok-planner/test-plans/` under the same name, `git mv` for a
@@ -610,7 +653,8 @@ presentation. On the owner's yes:
    at its old path and its new one, `.ok-planner/closed-records.jsonl`,
    `.ok-planner/test-state.json` where step 4 ran, and
    `.ok-planner/refactor-ops-owed.json` where `review certified`
-   removed it. `git status
+   removed it, and `.ok-planner/freeform.jsonl` where `review
+   certified` changed or removed it. `git status
    --porcelain --untracked-files=all -- .ok-planner/sketches
    .ok-planner/history/sketches .ok-planner/discoveries
    .ok-planner/history/discoveries` lists the sketches and the
@@ -623,8 +667,8 @@ presentation. On the owner's yes:
    in the index rides along.
 
 Where an archive step stopped partway, take it up where it stopped.
-Where `.ok-planner/bin/review closed --kind sprint` lists this file's
-name, steps 1 to 5 are done, so go on to step 6: `tests stamp` and
+Where `.ok-planner/bin/review closed --kind sprint` or `--kind
+refactor-ops` lists this file's name, steps 1 to 5 are done, so go on to step 6: `tests stamp` and
 `review close` both refuse a sprint the ledger lists. Where the ledger
 does not list it and the closing commit already stands, go on to
 step 4 with that commit's sha. No step writes a `closed:` stamp or

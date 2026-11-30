@@ -64,7 +64,7 @@ drafted: the reading the owner stated>
 - `<part slug>`: added | changed | removed. <the code that holds it>
 ```
 
-A work item with no behavior changes says under that heading: `None. Every change is new code no existing user reaches.` A work item whose changes alter the implementation of no tested story says under **Tested stories**: `None.` A work item whose changes add, change, or remove no runtime part says under **Runtime parts**: `None.` A work item with no improvements omits that heading, and one with no calls omits **Calls**. A work item that adds no timer, schedule, or threshold-driven event omits **Time controls**. A time control's line names a gate only where the control forces an event or moves the product's time. An improvement's own behavior changes are listed under Behavior changes like any other.
+A carried work item whose freeform code holds says under **Changes**: `None. The freeform code holds.`, and execution files no build task for it. A work item with no behavior changes says under that heading: `None. Every change is new code no existing user reaches.` A work item whose changes alter the implementation of no tested story says under **Tested stories**: `None.` A work item whose changes add, change, or remove no runtime part says under **Runtime parts**: `None.` A work item with no improvements omits that heading, and one with no calls omits **Calls**. A work item that adds no timer, schedule, or threshold-driven event omits **Time controls**. A time control's line names a gate only where the control forces an event or moves the product's time. An improvement's own behavior changes are listed under Behavior changes like any other.
 
 B-ids and I-ids are unique across the sprint and never reused: a re-run of code planning for a work item numbers its new entries after the highest id the sprint holds.
 
@@ -111,11 +111,13 @@ Agent (general-purpose, model: opus):
 
   Run commits: [RUN COMMITS]
   Each is a commit the closed-record ledger lists for a
-  documentation sprint, or for a test sprint an earlier release
-  closed, and each is that run's work, not a change out of band. A
-  documentation sprint wrote documentation. A test sprint changed
-  tests and fixed the code they reach so it does what a story
-  promises.
+  documentation sprint, for a refactor-ops run, or for a test sprint
+  an earlier release closed, and each is that run's work, not a
+  change out of band. A documentation sprint wrote documentation. A
+  refactor-ops run brought the tests and the tooling that runs them
+  in line with the suite's guidance, and its own certification
+  certified that process work. A test sprint changed tests and fixed
+  the code they reach so it does what a story promises.
 
   Running sprints: [RUNNING SPRINTS]
   Each is a sprint or a documentation sprint that is mid-run, with
@@ -131,11 +133,26 @@ Agent (general-purpose, model: opus):
   work, not a change out of band: count it AMBIENT. Judge any
   other part of the same change by the test below.
 
+  Freeform entries: [FREEFORM ENTRIES]
+  Each is freeform work: a request the owner had built outside a
+  sprint, with each corpus file whose edit the owner approved, the
+  file's git blob id after the edit (`null` for a deletion), and
+  whether the file is unchanged or changed since approval. An edit
+  unchanged since approval is approved: count it AMBIENT. For a file
+  changed since approval, judge only the change from the recorded
+  blob (`git cat-file -p <blob>`) to the file as it stands, by the
+  test below. Find the code that built each entry's request: the
+  commits and files in the window that do what the request names.
+  That code is the entry's work, which the sprint carries: count it
+  AMBIENT, and judge any other part of the same change by the test
+  below.
+
   Read no file under `.ok-planner/history/`. Count a change under
   `.ok-planner/history/`, or to the closed-record ledger
   `.ok-planner/closed-records.jsonl`, the closed-issue file
-  `.ok-planner/closed-issues.jsonl`, or `.ok-planner/test-plans/`,
-  as AMBIENT.
+  `.ok-planner/closed-issues.jsonl`, the freeform record
+  `.ok-planner/freeform.jsonl`, or `.ok-planner/test-plans/`, as
+  AMBIENT.
 
   Where `.ok-planner/surface/surface.md` exists, the surface intent
   is the third pole: read it whole. It says which elements are
@@ -156,8 +173,9 @@ Agent (general-purpose, model: opus):
   - It adds capability or structure significant enough that the
     corpus is silent about something load-bearing.
   - It edits a file under `.ok-planner/design/` directly, other
-    than a running sprint's landing of its own delta — a corpus
-    mutation outside any sprint is always BEARING.
+    than a running sprint's landing of its own delta or a freeform
+    edit unchanged since approval — any other corpus mutation
+    outside a sprint is always BEARING.
   - It edits a file under `.ok-planner/docspec/` or
     `.ok-planner/surface/surface.md` directly, other than a running
     sprint's landing of its own delta. Like a corpus mutation, it is
@@ -187,6 +205,11 @@ Agent (general-purpose, model: opus):
   artifact, docspec, or surface intent the change would amend for
   the corpus to agree with it; the session builds the change's line
   in its summary from that list.
+
+  Then one `freeform` line per freeform entry, whatever the window
+  holds: its id, the commits or files that built its request, or
+  `none found`, and the stories it realizes, by slug, from the story
+  files it wrote and the `@story:` citations in its code.
 
   Report only the window against the corpus: list no ambient
   change, and grade, rank, or resolve nothing.
@@ -304,6 +327,8 @@ Agent (general-purpose, model: opus):
   Your work items: [WORK ITEMS].
   Commit: [COMMIT]. Read the code at this commit, and the working tree
   where it differs.
+  Base: [BASE]. The commit the last sprint closed at, from which
+  sprint certification will read this sprint's change, or `none`.
   Start B-ids at B[NEXT B] and I-ids at I[NEXT I].
   The accept list: `.ok-planner/review/catalog/accept.md`, whole,
   including what it leaves standing.
@@ -333,6 +358,28 @@ Agent (general-purpose, model: opus):
   {{OWNER-QUESTION-TEST}}
 
   {{NO-PERSON-RULE}}
+
+  ### A carried work item
+
+  A work item whose first line reads `Built: freeform entry <id>, by
+  <commits or files>` is freeform work: code the owner had built
+  outside a sprint, with no code planning and no review. Review it
+  here, before this sprint builds. Read its code: `git diff [BASE] --
+  <its files>` where Base names a commit, and each file whole. Ask
+  whether it is the code you would have planned for its outcome.
+  Where it is plainly inefficient, frail, or hard to maintain, or
+  rebuilds something the project already has, plan the refactor or
+  rewrite that makes it that code: list it under **Changes**, and
+  list under **Calls** the fault, with what decides it. Raise no
+  change of taste. Where the code holds, write under **Changes**:
+  `None. The freeform code holds.` Either way, run the steps below
+  over the freeform change and your changes together, so the notes
+  describe the code as it will stand: a behavior change's Before is
+  what a user observed at Base, where Base names a commit, since
+  certification reads the change from there; its tested stories and
+  runtime parts are those the freeform change or your changes touch.
+  Step 9's kickback for a work item that changes no file does not
+  apply to it.
 
   ### Per work item
 
@@ -461,9 +508,10 @@ Agent (general-purpose, model: opus):
     - `<part slug>`: added | changed | removed. <the code that holds
       it>
 
-  A work item with no behavior changes says under that heading:
-  `None. Every change is new code no existing user reaches.` A work
-  item whose changes alter the implementation of no tested story says
+  A carried work item whose freeform code holds says under
+  **Changes**: `None. The freeform code holds.` A work item with no
+  behavior changes says under that heading: `None. Every change is
+  new code no existing user reaches.` A work item whose changes alter the implementation of no tested story says
   under **Tested stories**: `None.` A work item whose changes add,
   change, or remove no runtime part says under **Runtime parts**:
   `None.` A work item that adds no

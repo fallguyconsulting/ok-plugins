@@ -10,7 +10,11 @@ Over the window since the last closed sprint (see also:
 closing-commit-baseline), planning's reconcile step flags each change
 made outside a sprint that bears on the corpus. It drafts every
 bearing change as corpus catches up: the sprint carries the deltas
-that bring the corpus into agreement with the change. The owner sees
+that bring the corpus into agreement with the change. A change the
+freeform record lists as approved, its file unchanged since, joins the
+batch marked approved and asks the owner nothing; the next sprint
+carries it and the work that built it (see also:
+next-sprint-carries-freeform-work). The owner sees
 the whole batch in one summary at the reconcile step, apart from the
 sprint's own work, one line per change with the deltas it drafts. The
 owner may pull any change out of the batch and give it another

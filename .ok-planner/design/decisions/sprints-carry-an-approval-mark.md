@@ -24,7 +24,7 @@ owner how to add the mark to a sprint they approved.
 
 The planning story promises a signed-off sprint so that any executor
 can act on it, and the weight of the owner's sign-off rests on corpus
-change arriving only through approved deltas (see also:
+change arriving only with the owner's approval (see also:
 final-form-deltas). A draft that a session left when it died before
 approval looks like an approved sprint, so an executor pointed at it
 would build work the owner never approved. The mark records the

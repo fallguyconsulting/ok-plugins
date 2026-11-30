@@ -14,8 +14,9 @@ code, and nothing plans tests for it.
 This sketch splits freeform work into two halves. During the work, the
 agent keeps the corpus clear, and the owner reviews each corpus edit
 directly. At the next sprint, the sprint carries the freeform work as
-built work: it plans tests for it, and sprint certification reviews and
-drives it as if the sprint had planned it. The freeform session focuses
+built work: its code planner reviews the built code and plans any
+refactor or rewrite, it plans tests for it, and sprint certification
+reviews and drives it as if the sprint had planned it. The freeform session focuses
 on the feature and the corpus. The thorough review and the tests come
 later, inside the sprint.
 
@@ -94,15 +95,31 @@ session reads it to learn the project.
    still match their recorded blob ids, Reconcile lists the edit in its
    batch summary as "approved in freeform work" and asks the owner
    nothing about it. An entry whose file changed again since then counts
-   as approved up to the recorded blob, and the later change goes through
-   the batch as plain out-of-band work.
-2. **One carried work item per entry group.** Reconcile writes one work
-   item per freeform request, marked as built: it names the request, the
-   commits or files that built it, and the stories it realizes. The code
-   planner writes implementation notes for it as for new work, reading
-   the code as it stands. Certification then has a standard to check the
-   code against.
-3. **The test scope plans it with no offer.** Planning passes each
+   as approved up to the recorded blob. The out-of-band reviewer reads
+   only the diff from the recorded blob to the current file, and that
+   later change goes through the batch as plain out-of-band work.
+   Reconcile carries each file an approved edit wrote as a delta of the
+   sprint, its body the file as it stands. Sign-off reviews it as it
+   reviews a delta the sprint drafts, and each correction or
+   clarification it finds changes that body. The owner's approval in
+   the freeform session is not a sign-off review.
+2. **One carried work item per freeform request.** Reconcile writes one
+   work item per freeform request, marked as built: it names the
+   request, the commits or files that built it, and the stories it
+   realizes.
+3. **The code planner reviews the built code.** The freeform session
+   paid for no code planning and no notes review, so the review happens
+   here, before this sprint builds. For each carried work item, the
+   code planner reads the freeform code and asks whether it is the code
+   it would have planned. Where the code is plainly inefficient, frail,
+   hard to maintain, or rebuilds something the project already has, the
+   planner writes the refactor or rewrite into the work item's
+   **Changes**, under the same bar as the design check. Execution builds
+   those changes like any other work. Where the code holds, the work
+   item has no **Changes**, and execution files no build task for it.
+   Either way the notes describe the code as it will stand, so
+   certification has a standard to check it against.
+4. **The test scope plans it with no offer.** Planning passes each
    carried story that has recorded scenarios to `tests groups` under
    `--replan`, and each story the freeform work added under `--new`. Code
    planning collects the runtime parts the carried code reaches under
@@ -110,18 +127,18 @@ session reads it to learn the project.
    they get tests as the sprint's own work does. Under `frozen`, they get
    only the rewrites and retirements a changed story needs, and an added
    story joins the untested list. Under `off`, they get nothing.
-4. **The base reaches back.** Execution writes the sprint's base file
+5. **The base reaches back.** Execution writes the sprint's base file
    from the closing commit of the newest closed sprint, the commit
    Reconcile already uses as its baseline, in place of the current
    `HEAD`. Where the closed-record ledger lists no sprint, it writes
    `HEAD` as today. Certification then reviews every change since the
    last sprint, freeform work and unrecorded out-of-band work included,
    beside the sprint's own build.
-5. **Certification drives the carried stories.** Certification already
+6. **Certification drives the carried stories.** Certification already
    drives "each story a work item of the sprint names among those it
    realizes", so the carried work items bring their stories into the
    drive with no change.
-6. **The close empties the record.** The certification close-out removes
+7. **The close empties the record.** The certification close-out removes
    the entries the sprint carried. Entries added after Reconcile stay for
    the next sprint.
 
@@ -177,6 +194,9 @@ Run it on a throwaway project with a closed sprint, before it ships.
   stories in the test scope with no offer.
 - **Certification reads it.** Plant one defect in the freeform code. Sprint
   certification should find it, because the base reaches back.
+- **The code planner reviews it.** Have a freeform request rebuild a
+  helper the project already has. The next sprint's code planner should
+  write a change that replaces the copy with the existing helper.
 
 ## Open questions
 
@@ -184,10 +204,6 @@ Run it on a throwaway project with a closed sprint, before it ships.
   freeform record". A sprint would settle the name.
 - **Where the record's verb lives.** `review` is a guess; `issues` and a
   new tool are the other homes.
-- **Should the sprint review read carried corpus edits?** The owner
-  approved them, but no checklist reader ever checked them against the
-  artifact rules. The structured review could take them as units, with
-  each fix becoming a delta. This sketch assumes yes.
 - **Grouping entries into work items.** One work item per request is a
   guess. Several requests touching one mechanism might share one.
 - **A freeform edit during planning.** Approval's tree comparison finds

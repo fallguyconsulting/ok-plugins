@@ -39,12 +39,12 @@ notes an earlier release's discovery run left are archived by true-up
 
 ## Rationale
 
-The corpus changes only through an approved sprint (see also:
+The corpus changes only with the owner's approval (see also:
 final-form-deltas), so an audit that drafts into a document the
-planning session takes up keeps one path for corpus change and one
-sign-off. A run that asks nothing can work through a large codebase on
-the task tracker with the owner away, and the owner's whole discussion
-happens once, in planning, where every other change to the corpus is
+planning session takes up puts all its changes before the owner in
+one sign-off. A run that asks nothing can work through a large
+codebase on the task tracker with the owner away, and the owner's
+whole discussion happens once, in planning, where every other change to the corpus is
 discussed. Drafting a missing artifact under both answers puts every
 body the owner may carry under the audit's review, and leaves no
 answer that fixes the code while the corpus still lacks the artifact,

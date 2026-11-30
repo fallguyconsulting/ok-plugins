@@ -39,7 +39,7 @@ project's own tooling and configuration have no maintainer but the
 project, so a run that skips them leaves their defects with nobody,
 and filing a clear defect spends the owner's attention on a fix the
 rules already decide. The corpus, the coding standards, the docspecs,
-and the surface intent move only through an approved sprint, and the
+and the surface intent move only with the owner's approval, and the
 harness settings govern the
 owner's own sessions, so changing any of them is the owner's act. A
 record is worth keeping only as it was written, and it causes no harm

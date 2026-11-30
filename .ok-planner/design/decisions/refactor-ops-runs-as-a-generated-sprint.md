@@ -23,8 +23,7 @@ make differently, it files a judgment issue for `/plan-sprint` and
 goes on with the rest. Every call its agents make reaches the
 completion report's calls table for the owner's veto. The base file,
 the lint's test-path window, sprint certification, `review
-certified`, the stop record and resume, and the archive step run on it
-as on any sprint.
+certified`, the stop record and resume, and the archive step run on it as on any sprint, save two things: its base is the commit it starts from, and the archive step records its close under a kind of its own (see also: closing-commit-baseline). The next sprint's Reconcile and certification read its closing commit as process work it already certified.
 
 ## Rationale
 

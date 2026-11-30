@@ -33,7 +33,8 @@ Code references the corpus via `@concept:` / `@story:` / `@decision:`
 annotations at points of enforcement; the corpus references no code.
 The corpus is a source of truth with the same weight as code and
 describes the project as it stands. What it commits to changes only
-by applying an approved sprint's corpus deltas. `/converge` and
+by applying an approved sprint's corpus deltas, or by an edit you
+approve in freeform work, as "Lifecycle summary" below says. `/converge` and
 `/triage-issues` edit no corpus file, except that sprint
 certification lands an approved delta of its own sprint that
 execution missed, the one corpus write a review run makes. Where the
@@ -553,7 +554,7 @@ were hunted when; `runs/` holds one ledger and folder per run,
 records out of context by default. `bin/review` carries the loop's
 mechanical verbs.
 
-## Project records (`sprints/`, `doc-sprints/`, `doc-state/`, `test-state.json`, `true-up-standing.json`, `refactor-ops-owed.json`, `closed-records.jsonl`, `closed-issues.jsonl`, `test-plans/`, `sketches/`, `discoveries/`, `history/`) — out of context by default
+## Project records (`sprints/`, `doc-sprints/`, `doc-state/`, `test-state.json`, `true-up-standing.json`, `refactor-ops-owed.json`, `freeform.jsonl`, `closed-records.jsonl`, `closed-issues.jsonl`, `test-plans/`, `sketches/`, `discoveries/`, `history/`) — out of context by default
 
 The record discipline: records are committed, versioned parts of the
 project, out of agent context by default, with one live exception —
@@ -569,7 +570,11 @@ the project's prose true-up flagged by a word match that the agent
 answered stands, which only true-up writes. `refactor-ops-owed.json`
 names each area of the vendored guidance whose change makes a
 `/refactor-ops` run owed: true-up writes it, and the certification of
-a refactor-ops run clears it. `sketches/` holds
+a refactor-ops run clears it. `freeform.jsonl`, the freeform record,
+lists each corpus edit you approved in freeform work, with the request
+it served and each file's git blob id after the edit: only `bin/review
+freeform` writes it, and the certification of the sprint that carries
+an entry clears it. `sketches/` holds
 sketches from `/sketch` — speculative future thinking. `discoveries/`
 holds the discovery `/discover-design` writes, its deltas folder, and
 its run, until a sprint takes it up. `history/`
@@ -591,7 +596,7 @@ archive step writes the bookkeeping first, then moves the file, and
 picks its archive name from the closed-record ledger. The bookkeeping
 lives in three live files outside the archive: the closed-record
 ledger, `closed-records.jsonl`, which lists each closed sprint, each
-closed documentation sprint, and each test sprint an earlier release
+closed refactor-ops run, each closed documentation sprint, and each test sprint an earlier release
 closed, with its closing commit, the name of each archived sketch, and
 each name true-up moved into the archive; the closed-issue file,
 `closed-issues.jsonl`, which holds each closed issue's record that
@@ -695,6 +700,22 @@ off, when you run it. `/refactor-ops` brings the ops machinery in line
 with the testing guidance the suite carries, through a sprint it
 writes and approves itself, while true-up's record says a run is owed.
 
+Freeform work is a feature built outside any sprint whose corpus edits
+you approved while it was built. No command starts it: the cheatsheet's
+"Freeform work" rule binds every session that builds a feature outside
+a sprint. Where the feature bears on the design corpus, the agent
+drafts the edits to concepts, stories, and decisions before any code,
+you approve, change, or decline each, and `bin/review freeform add`
+records each approval in `freeform.jsonl`. The agent then builds, and
+writes no test. The coding standards, the docspecs, and the surface
+intent change only through a sprint. The next `/plan-sprint` carries
+each recorded entry as if it had planned it: Reconcile lists it as
+approved and asks you nothing, the sign-off review reads each file it
+wrote as a delta, the code planner reviews its code and plans any
+refactor or rewrite, the test scope takes its stories with no offer,
+and sprint certification reviews it, drives its stories, and clears
+the entry.
+
 ## Executing a sprint
 
 **The sprint document is the brief.** Every sprint carries a fixed "How
@@ -717,7 +738,9 @@ contract — so a sprint can be handed to the native goal mechanism
 (`/goal` with the goal line planning hands over).
 
 **Execution is a task run the session plans and drains.** The session
-records the base commit beside the sprint, reads the sprint and the
+records the base commit beside the sprint: the commit the last sprint
+closed at, so certification reads every change since then, or, on a
+refactor-ops run, the current commit. It reads the sprint and the
 code, cuts the work into stages from the implementation notes, and
 files one **build task** (`ok-opus`, under the sprint build prompt)
 per stage into the task tracker, naming the files it may touch, the

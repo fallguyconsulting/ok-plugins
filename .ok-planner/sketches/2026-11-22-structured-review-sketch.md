@@ -9,6 +9,17 @@ The suite runs one job in at least five places: read a set of texts against a se
 
 Beside it, `/plan-sprint` changes in two ways that need no shared procedure: a design check before drafting, and an order that puts every step that writes or changes the plan ahead of one review.
 
+## Terms
+
+The sketch uses these terms from `/plan-sprint` as that skill defines them:
+
+- **Body.** The final-form text a corpus delta writes for one artifact, inline in the sprint or in the sprint's sidecar.
+- **Sidecar.** The folder beside a sprint, `<sprint-name>-deltas/`, that holds the bodies too long to carry inline.
+- **Checklist.** Sign-off's shape since the ninth sprint: each reader records one verdict per body and rule, and the fixer rechecks only the bodies it changed.
+- **Calls.** A heading in each work item's implementation notes. Each call is a planning question the planner answered without the owner, with the rule, artifact, or ruling that decides it.
+- **Owner question test.** The rule that sends a planning question to the owner only when its answer changes a promise, breaks compatibility across a release boundary, or picks between two readings of a person's ruling that a user could tell apart. Every other question is a call.
+- **Approval list.** What `/plan-sprint` gathers for the owner at Approval, its last step: each finding sign-off left unsettled, each gap no reader covered, and each call the session wrote on a judgment finding.
+
 ## Why: what the transcripts show
 
 Seventeen `/plan-sprint` runs, Oct 4 to Nov 22, read from the three sessions that ran them.
@@ -33,7 +44,7 @@ Why the same model writes defects it then finds: the fixer and the reader got di
 
 | Field | What it says | Sign-off example | `/converge` analysis example |
 |---|---|---|---|
-| `units` | What a unit is, and the command or rule that lists every unit | Each delta body, each work item, each implementation-notes subsection | Each file area and flow area `review areas` cuts |
+| `units` | What a unit is, and the command or rule that lists every unit | Each delta body, each work item, each implementation-notes subsection, and each corpus edit the sprint carries from freeform work (see the freeform-work sketch); a finding on a carried edit becomes a delta | Each file area and flow area `review areas` cuts |
 | `batch` | Most units per batch, and which units must share one | At most ten; bodies that cite each other or amend one artifact stay together | One area per batch |
 | `rules` | Each rule, with the units it binds and the text of the rule | The compliance rules file, by kind | The accept-list entries, as lenses |
 | `topics` | Each kind of holistic read, and how a lister finds its members | Rule in many places; trace; coverage claim | Flow along each entry point |
@@ -43,7 +54,7 @@ Why the same model writes defects it then finds: the fixer and the reader got di
 
 **The six steps.**
 
-1. **List the units.** Run the spec's lister. Copy each unit's text into the run folder before any reader starts. This copy is the review's record of what it read, and the seeded test below depends on it.
+1. **List the units.** Run the spec's lister. Copy each unit's text into the run folder before any reader starts. This copy is the review's record of what it read. A fixer changes the live text after the review, so only the copy shows the exact passage a finding quotes. The seeded test below scores each finding against that copy.
 2. **Cut batches.** Apply the spec's size and grouping rules. Every unit lands in exactly one batch.
 3. **Isolated reads.** One reader per batch, forked from one root that reads the rules once, so every reader reuses one cached prefix. Each reader records one `verdicts` item per unit and rule: `passes`, or `fails` with the passage quoted, the rule's sentence, and the fix or the owner's question. A reader enumerates before it judges: it records a verdict for every pair, not only the failures.
 4. **Holistic reads.** Two phases.
@@ -80,7 +91,7 @@ Why the same model writes defects it then finds: the fixer and the reader got di
 
 ### Part 3: `/plan-sprint` changes that need no shared procedure
 
-**A design check before drafting.** After the dialogue and the ruled-issue sweep, before any delta is drafted, the planning session checks every new or changed design the sprint carries: one discussed in the session, and one that arrives as a ruled issue. It looks for a design choice that is plainly inefficient, frail, or hard to maintain, or that rebuilds something already built or solved, in the project or outside it. It raises one only with a better alternative or a real tradeoff in hand, and checks the alternative against the code or the corpus first. Its default result is one line: the design holds. This replaces the tenth sprint's pattern, where a ruled issue went to a drafting agent 13 minutes into the session and its design problem surfaced at Approval.
+**A design check before drafting.** After the dialogue and the ruled-issue sweep, before any delta is drafted, the planning session checks every new or changed design the sprint carries: one discussed in the session, and one that arrives as a ruled issue. It looks for a design choice that is plainly inefficient, frail, or hard to maintain, or that rebuilds something already built or solved, in the project or outside it. It raises one only with a better alternative or a real tradeoff in hand, and checks the alternative against the code or the corpus first. Its default result is one line: the design holds. Its text lives in one shared file that `/plan-sprint` and the freeform rule both name, so a freeform session runs the same check (see the freeform-work sketch). This replaces the tenth sprint's pattern, where a ruled issue went to a drafting agent 13 minutes into the session and its design problem surfaced at Approval.
 
 **The new order.**
 
@@ -104,7 +115,7 @@ What gets built, in the order each piece needs the one before it:
 
 1. **The shared text and its prompts.** `_review/review.md` with the six steps; prompt blocks for the root, the isolated reader, the topic lister, the topic reader, and the merge; the spec format. The task tracker needs nothing new: pools, states, forks, `--consumes`, and `refile` already exist.
 2. **The sign-off spec.** Move today's compliance rules into a spec; add the work-item and notes units, the grounding rule for notes, and the three topic kinds. Sign-off already has the checklist shape, so this is the move with the least change in behavior.
-3. **The `/plan-sprint` reorder and design check.** Sprint-specific text in `plan-sprint/SKILL.md`, with the fixer's recheck extended.
+3. **The `/plan-sprint` reorder and design check.** The reorder and the fixer's extended recheck go in `plan-sprint/SKILL.md`. The design check's text goes in one shared file that `plan-sprint/SKILL.md` and the freeform rule both name.
 4. **The seeded test**, below, on the sign-off spec. The review moves to other callers only once sign-off passes it.
 5. **`/discover-design`, then `/converge` analysis, then the test plan review.** Each gets its spec and its own seeded test. `/converge` comes last because its area slicing and rotation are tuned and its loop has the most to regress.
 
